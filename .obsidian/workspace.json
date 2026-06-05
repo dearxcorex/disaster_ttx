@@ -1,0 +1,203 @@
+{
+  "main": {
+    "id": "ea276a385c5cfd1e",
+    "type": "split",
+    "children": [
+      {
+        "id": "55da98495da9cb23",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "2e6ef96b6f04049d",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "scenarios/korat-flood-2553-live-ttx-runofshow.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "korat-flood-2553-live-ttx-runofshow"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "bbbfad8038d40fe9",
+    "type": "split",
+    "children": [
+      {
+        "id": "a04dc2aaf7413ec5",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "442b9a39929853a6",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "474dd063e7c1e727",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "19ea206dbd11d452",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 217.5
+  },
+  "right": {
+    "id": "743b7c65005ce2fd",
+    "type": "split",
+    "children": [
+      {
+        "id": "7b00f45457afb6ae",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "18688ab42d3d9680",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "scenarios/korat-flood-2553-live-ttx-runofshow.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for korat-flood-2553-live-ttx-runofshow"
+            }
+          },
+          {
+            "id": "65d7ac3c2ee11980",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "scenarios/korat-flood-2553-live-ttx-runofshow.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from korat-flood-2553-live-ttx-runofshow"
+            }
+          },
+          {
+            "id": "74eda6bc6a856907",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "6cf55324ac2c2103",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "49b6ecc13f1f8f25",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "scenarios/korat-flood-2553-live-ttx-runofshow.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of korat-flood-2553-live-ttx-runofshow"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "2e6ef96b6f04049d",
+  "lastOpenFiles": [
+    "_raw/กสทช./2038EC00AAE0396DAD06D391F318A06BC543FE46_723ขอเชิญประชุมหารือเกี่ยวกับคู่มือ.pdf",
+    "scenarios/korat-flood-2553-live-ttx-runofshow.md",
+    "scenarios/chiangmai-quake-rqz-ttx-nbtc-situation.md",
+    "_raw/กสทช./photo_2569-05-30 21.40.08.jpeg",
+    "_raw/กสทช./613909108508066129_สทช2022_8_2569-1.pdf",
+    "_raw/กสทช./photo_2569-05-30 21.40.02.jpeg",
+    "scenarios/korat-flood-ttx.md",
+    "scenarios/korat-flood-ttx-nbtc-situation.md",
+    "scenarios/korat-flood-ttx 2.md",
+    "scenarios/korat-quake-ttx-nbtc-situation.md",
+    "_raw/กสทช./หลักเกณฑ์การใช้คลื่นความถี่ใน-Radio-Quiet-Zone.pdf",
+    "_raw/กสทช./2569-05-31 22.53.59.jpg",
+    "_raw/กสทช./ประกาศ-PPDR.pdf",
+    "_raw/กสทช./สทช2203_641_2569-0 (1).pdf"
+  ]
+}

@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NBTC EOC :: DISASTER DRILL DASHBOARD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+Thai:wght@400;700&display=swap" rel="stylesheet" />
+<!-- PixiJS v8 (room scene renderer). If this fails to load, the room falls back to the DOM/SVG renderer. -->
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@8.13.0/dist/pixi.min.js" onerror="window.__PIXI_FAILED=1"></script>
+<style>
+  /* ===== NES palette ===== */
+  :root{
+    --bg:#0b0c1a; --panel:#1a1c2e; --panel2:#23263d;
+    --ink:#e8e8f0; --dim:#8a8db0;
+    --plan:#f7d51d;      /* yellow  = ก่อนเกิดภัย / plan   */
+    --response:#f78c1d;  /* orange  = ขณะเกิดภัย / response*/
+    --recovery:#3ad17a;  /* green   = ฟื้นฟู / recovery     */
+    --red:#e7402c; --blue:#3a8ee7; --purple:#8a5cf6;
+    --radio:#ffb347;     /* amber   = walkie-talkie / radio glow      */
+    --border:#3a3d63; --shadow:#000;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans Thai","Press Start 2P",monospace;
+    font-size:14px; line-height:1.7;
+    image-rendering:pixelated;
+    overflow:hidden;
+  }
+  .pix{font-family:"Press Start 2P",monospace;}
+  .dim{color:var(--dim)}
+  /* CRT-ish subtle scanline overlay */
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:9999;
+    background:repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.18) 2px 3px);
+    mix-blend-mode:multiply; opacity:.5;
+  }
+  button{font-family:inherit; cursor:pointer}
+
+  /* ===== chunky pixel panel ===== */
+  .panel{
+    background:var(--panel);
+    border:4px solid var(--border);
+    box-shadow:0 0 0 4px var(--bg), 6px 6px 0 0 rgba(0,0,0,.5);
+    padding:12px;
+  }
+  .panel h2{
+    font-family:"Press Start 2P",monospace; font-size:10px; letter-spacing:1px;
+    margin:0 0 10px; color:var(--dim); text-transform:uppercase;
+    border-bottom:3px solid var(--border); padding-bottom:8px;
+  }
+  .panel h2 .dim{font-size:8px; text-transform:none; letter-spacing:0}
+
+  /* ===== app shell ===== */
+  #app{height:100vh; display:flex; flex-direction:column; padding:14px; gap:12px; max-width:1320px; margin:0 auto;}
+
+  /* top bar */
+  #topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--panel2); border:4px solid var(--border);
+    box-shadow:6px 6px 0 0 rgba(0,0,0,.5); padding:10px 14px;
+  }
+  #title{font-family:"Press Start 2P",monospace; font-size:13px; color:var(--plan); text-shadow:2px 2px 0 #000;}
+  #title small{color:var(--response)}
+  #topbar .right{display:flex; gap:8px; align-items:center}
+  .chip{
+    font-family:"Press Start 2P",monospace; font-size:9px; padding:7px 9px;
+    background:var(--panel); border:3px solid var(--border); color:var(--ink);
+  }
+  .chip.on{background:var(--plan); color:#000; border-color:var(--plan)}
+  #connDot{width:10px;height:10px;border:2px solid #0b0c1a;background:var(--dim)}
+  #connDot.live{background:var(--recovery)} #connDot.dead{background:var(--red)}
+
+  /* ===== overlay screens (title/debrief) ===== */
+  .overlay{
+    position:fixed; inset:0; z-index:500; display:none;
+    align-items:center; justify-content:center; padding:20px;
+    background:rgba(6,7,18,.94);
+  }
+  .overlay.show{display:flex}
+  .card{width:min(640px,94vw); max-height:92vh; overflow:auto}
+  .card .panel{padding:22px}
+  .big{font-family:"Press Start 2P",monospace; font-size:22px; line-height:1.5; color:var(--plan); text-shadow:3px 3px 0 #000; text-align:center; margin:6px 0 4px}
+  .sub{text-align:center; color:var(--response); font-family:"Press Start 2P"; font-size:10px; margin-bottom:18px}
+  .hint{font-size:12px; color:var(--dim); margin-top:6px}
+  a{color:var(--blue)}
+  code{background:#0e0f20;border:2px solid var(--border);padding:1px 5px;font-size:12px;color:var(--recovery)}
+
+  /* big pixel button */
+  .btn{
+    font-family:"Press Start 2P",monospace; font-size:11px;
+    padding:13px 16px; border:4px solid #000;
+    background:var(--plan); color:#000; box-shadow:4px 4px 0 #000;
+    transition:transform .04s;
+  }
+  .btn:active{transform:translate(2px,2px); box-shadow:2px 2px 0 #000}
+  .btn.green{background:var(--recovery)} .btn.orange{background:var(--response)}
+  .btn.block{width:100%; margin-top:18px}
+
+  /* ===== main dashboard grid (3 columns) ===== */
+  #dash{flex:1; min-height:0; display:grid; grid-template-columns:260px 1fr 370px; grid-template-rows:1fr; gap:12px;}
+  #left{display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto;}
+  #center{min-height:0; display:flex; flex-direction:column;}
+  #right{min-height:0; display:flex; flex-direction:column;}
+
+  /* ----- LEFT: seat list ----- */
+  #seatlist{display:flex; flex-direction:column; gap:6px;}
+  .sli{display:flex; align-items:center; gap:8px; padding:6px; border:3px solid var(--border); background:#0e0f20; cursor:pointer; position:relative;}
+  .sli:hover{border-color:var(--dim)}
+  .sli.sel{border-color:var(--plan); background:#181a30}
+  .sav{width:26px; height:26px; flex:none; image-rendering:pixelated}
+  .smeta{display:flex; flex-direction:column; min-width:0}
+  .snm{font-family:"Press Start 2P"; font-size:8px; line-height:1.5}
+  .sds{font-size:10px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ytag{font-family:"Press Start 2P"; font-size:7px; background:var(--plan); color:#000; padding:2px 4px; margin-left:auto; flex:none}
+
+  /* ----- LEFT: status panel ----- */
+  .stat{margin:12px 0}
+  .stat .lab{display:flex; justify-content:space-between; font-family:"Press Start 2P"; font-size:8px; color:var(--dim); margin-bottom:5px}
+  .meter{height:16px; background:#0e0f20; border:3px solid var(--border); display:flex; padding:2px; gap:2px}
+  .meter i{flex:1; background:#2a2d4a}
+  .meter i.f{background:var(--recovery)}
+  .meter.warn i.f{background:var(--response)}
+  .meter.crit i.f{background:var(--red)}
+
+  .phasebar{display:flex; gap:6px; margin-top:8px}
+  .phasebar .p{flex:1; text-align:center; font-family:"Press Start 2P"; font-size:8px; padding:7px 2px; border:3px solid var(--border); color:var(--dim); background:#0e0f20}
+  .phasebar .p.act{color:#000}
+  .phasebar .p.p1.act{background:var(--plan); border-color:var(--plan)}
+  .phasebar .p.p2.act{background:var(--response); border-color:var(--response)}
+  .phasebar .p.p3.act{background:var(--recovery); border-color:var(--recovery)}
+
+  .sitdots{display:flex; gap:6px; justify-content:center; margin-top:10px}
+  .sitdots b{width:16px; height:16px; background:#0e0f20; border:3px solid var(--border)}
+  .sitdots b.on{background:var(--plan); border-color:var(--plan)}
+
+  /* alert log */
+  #logpanel{max-height:150px; overflow:auto}
+  #log{font-size:11px; line-height:1.6}
+  #log .li{padding:3px 0; border-bottom:1px dotted var(--border)}
+  #log .t{color:var(--dim); font-family:"Press Start 2P"; font-size:7px; margin-right:6px}
+  #log .up{color:var(--recovery)} #log .dn{color:var(--red)}
+
+  /* ----- CENTER: hotel EOC TTX room (top-down) ----- */
+  #floorpanel{flex:1; display:flex; flex-direction:column; min-height:0}
+  #room{position:relative; flex:1; width:100%; max-width:960px; margin:0 auto; min-height:0; overflow:hidden;
+       background:linear-gradient(#14161f 0 21%, #2c2438 21% 87%, #1b1726 87% 100%)}
+  #room *{image-rendering:pixelated}
+  #room.crackle{animation:tflash .12s steps(2) 3}
+  @keyframes tflash{50%{filter:brightness(1.3)}}
+  @keyframes bob{0%{transform:translateY(0)}100%{transform:translateY(-4px)}}
+  @keyframes crackle{50%{filter:drop-shadow(0 0 8px var(--radio)) brightness(1.25)}}
+  @keyframes waddle{0%{transform:rotate(3deg)}100%{transform:rotate(-3deg)}}
+  @keyframes fidget{50%{transform:translateX(1px)}}
+
+  /* stage: projector (ผังข่ายสื่อสาร) + podium + AGENT-9 */
+  #stage{position:absolute; left:0; right:0; top:0; height:21%; z-index:2; display:flex; align-items:center;
+       justify-content:center; gap:16px; border-bottom:3px solid #0b0c1a; background:linear-gradient(#0e0f20,#14161f)}
+  #projector{position:relative; width:48%; max-width:340px; height:88%; background:#06121a; border:4px solid #3a3d63;
+       box-shadow:0 0 0 3px #000; padding:6px 8px; display:flex; flex-direction:column; gap:4px; overflow:hidden;
+       background-image:repeating-linear-gradient(transparent 0 3px, rgba(58,209,122,.05) 3px 4px)}
+  #projector .slidehdr{font-family:"Press Start 2P"; font-size:6px; color:var(--response); letter-spacing:.5px; border-bottom:1px solid #1d3a2e; padding-bottom:3px}
+  #projector .slidebody{flex:1; font-size:11px; line-height:1.5; color:#9fe6c0; overflow:hidden;
+       display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical}
+  #projector .slidefoot{font-family:"Press Start 2P"; font-size:6px; display:flex; gap:10px}
+  #projector .slidefoot .ph{color:var(--plan)} #projector .slidefoot .sv{color:var(--red)}
+  #podium{width:24px; height:28px; background:#3a3d63; border:3px solid #23263d; align-self:flex-end; margin-bottom:8px}
+  #facilitator{display:flex; flex-direction:column; align-items:center; gap:2px}
+  #facilitator .fbot{width:30px; height:30px}
+  #facilitator .flab{font-family:"Press Start 2P"; font-size:6px; color:var(--radio)}
+  #facilitator.active .fbot{animation:bob .5s steps(2) infinite; filter:drop-shadow(0 0 6px var(--radio))}
+
+  /* floor: round tables grouped by ข่าย (positioned by JS) */
+  #floorArea{position:absolute; left:0; right:0; top:21%; bottom:13%; z-index:1}
+  /* PixiJS canvas + Thai label overlay (canvas draws sprites only; text stays DOM for crisp Thai) */
+  #floorArea > canvas{position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated}
+  #roomLabels{position:absolute; inset:0; z-index:2; pointer-events:none}
+  #roomLabels .rl{position:absolute; transform:translate(-50%,0); text-align:center; line-height:1.15;
+       font-family:"Noto Sans Thai",sans-serif; font-size:9px; font-weight:700; max-width:66px; white-space:normal;
+       text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000}
+  #roomLabels .rl .rf{display:block; font-size:7px; font-weight:400; color:var(--radio); opacity:.92}
+  #roomLabels .nl{position:absolute; transform:translate(-50%,-50%); white-space:nowrap;
+       font-family:"Noto Sans Thai",sans-serif; font-size:8.5px; font-weight:700; padding:1px 6px;
+       border:2px solid; border-radius:3px; background:#0e0f20e6}
+  #roomLabels .nl.player{border-color:var(--plan); color:#ffe98a; font-size:9px;
+       box-shadow:0 0 8px rgba(247,213,29,.5)}
+  .rtable{position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:1px; width:150px}
+  .rtable .rtlabel{font-family:"Press Start 2P"; font-size:5px; padding:1px 4px; border:2px solid; background:#0e0f20; white-space:nowrap; line-height:1.3}
+  .rtseats{display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:152px}
+  .rtellipse{width:62px; height:20px; border-radius:50%; background:#5a4a3a; border:3px solid #3a2e22; box-shadow:0 2px 0 #2a2018; margin-top:1px}
+
+  /* seat */
+  .tseat{display:flex; flex-direction:column; align-items:center; width:34px; cursor:pointer; opacity:.85; transition:opacity .15s; position:relative}
+  .tseat:hover, .tseat.sel{opacity:1}
+  .tsprite{width:26px; height:26px}
+  .tseat.sit .tsprite{animation:fidget 2.6s steps(2) infinite}
+  .tplate{font-family:"Press Start 2P"; font-size:4.5px; line-height:1.25; margin-top:1px; max-width:42px; text-align:center; color:var(--ink); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+  .freqlabel{font-family:"Press Start 2P"; font-size:4.5px; color:var(--radio); white-space:nowrap}
+  .tseat.active{opacity:1} .tseat.active .tplate{color:var(--radio)}
+  .tseat.away{opacity:.22}
+  .tseat.met .tplate{color:var(--recovery)} .tseat.partial .tplate{color:var(--response)} .tseat.gap .tplate{color:var(--red)}
+
+  /* walking actor + speech bubble */
+  #roomActor{position:absolute; left:50%; top:30%; width:32px; height:32px; transform:translate(-50%,-50%); z-index:5; display:none;
+       transition:left .9s linear, top .9s linear}
+  #roomActor.show{display:block}
+  #roomActor.walking svg{animation:waddle .2s steps(2) infinite}
+  #roomBubble{position:absolute; left:50%; top:27%; transform:translate(-50%,-100%); z-index:6; display:none;
+       max-width:260px; background:#fff; color:#0b0c1a; border:3px solid #000; padding:6px 9px; line-height:1.5; font-size:12px}
+  #roomBubble.show{display:block}
+  #roomBubble .bfreq{display:block; font-family:"Press Start 2P"; font-size:6px; color:#a85e00; margin-top:5px}
+  #roomBubble::after{content:""; position:absolute; left:50%; bottom:-9px; transform:translateX(-50%); border:6px solid transparent; border-top-color:#000}
+
+  /* YOU = Director, front-centre with the walkie */
+  /* YOU = Director — raised off the bottom edge, glowing, with a name plate */
+  #director{position:absolute; left:50%; bottom:6%; width:82px; aspect-ratio:28/32; transform:translateX(-50%); z-index:6;
+       filter:drop-shadow(0 0 7px var(--plan)) drop-shadow(0 1px 1px #000)}
+  #dirname{position:absolute; left:50%; bottom:104%; transform:translateX(-50%); white-space:nowrap; z-index:7;
+       font-family:"Noto Sans Thai",sans-serif; font-size:8px; font-weight:700; color:#ffe98a;
+       background:#171a2ecc; border:1px solid var(--plan); border-radius:4px; padding:1px 6px}
+  #walkie{position:absolute; left:-6%; bottom:8%; width:26%; aspect-ratio:12/18; transform-origin:bottom center;
+       transform:translateY(8%) rotate(10deg); transition:transform .18s steps(3); z-index:3}
+  #walkie.up{transform:translate(30%,-95%) rotate(-22deg); filter:drop-shadow(0 0 4px var(--radio)); animation:crackle .25s steps(2) infinite}
+  #walkietune{position:absolute; left:50%; bottom:150%; transform:translateX(-50%); white-space:nowrap; display:none;
+       font-family:"Press Start 2P"; font-size:6px; color:var(--radio); background:#0e0f20; border:1px solid var(--radio); padding:2px 4px}
+  #director.tuned #walkietune{display:block}
+
+  /* ----- RIGHT: roundtable feed ----- */
+  #right.panel{display:flex; flex-direction:column}
+  #chatHead{display:flex; align-items:center; gap:10px; border-bottom:3px solid var(--radio); padding-bottom:10px; margin-bottom:10px}
+  #chatAvatar{width:44px; height:44px; flex:none; image-rendering:pixelated}
+  .chatmeta{flex:1; min-width:0}
+  #chatName{font-size:11px; color:var(--recovery)}
+  #chatRole{font-size:11px; color:var(--dim); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #chatStatus{font-size:8px; flex:none}
+
+  /* decision banner */
+  #decisionBanner{display:none; border:3px solid var(--plan); background:#241f10; padding:10px; margin-bottom:10px}
+  #decisionBanner.show{display:block}
+  #decisionBanner .bt{font-family:"Press Start 2P"; font-size:8px; color:var(--plan); display:block; margin-bottom:6px}
+  #decisionBanner .bh{font-size:11px; color:var(--dim); margin-top:6px}
+
+  #chatBody{flex:1; overflow:auto; padding-right:4px; min-height:0}
+
+  /* ===== chat board feed (readable Thai; pixel font NOT used here) ===== */
+  #dlgbody{font-family:"Noto Sans Thai",sans-serif}
+
+  /* round divider */
+  .rdiv{display:flex; align-items:center; gap:9px; margin:18px 2px 13px; color:var(--response); font-size:11px; font-weight:700; letter-spacing:.5px}
+  .rdiv::before,.rdiv::after{content:""; flex:1; height:2px; background:var(--border)}
+  .rdiv span{white-space:nowrap}
+  .rdiv.prev{color:var(--dim)} .rdiv.prev::before,.rdiv.prev::after{background:#1c2030}
+
+  /* situation card (AGENT-9 inject / proposed decision) — centered */
+  .sit-card{border:3px solid var(--response); background:#241a12; border-radius:5px; padding:11px 13px; margin:0 0 15px; text-align:center}
+  .sit-card.decision{border-color:var(--plan); background:#241f10}
+  .sit-tag{display:block; font-size:9px; font-weight:700; letter-spacing:1px; color:var(--response); margin-bottom:7px}
+  .sit-card.decision .sit-tag{color:var(--plan)}
+  .sit-text{font-size:14px; line-height:1.7; color:var(--ink)}
+
+  /* facilitator / dispatch system line — centered, quiet */
+  .sys-line{text-align:center; color:var(--dim); font-size:12px; line-height:1.55; margin:11px 0; padding:0 10px}
+  .sys-line b{font-weight:700}
+
+  /* chat message: avatar + name over a bubble */
+  .msg{margin:0 0 13px; max-width:90%}
+  .msg.me{margin-left:auto}
+  .msg-head{display:flex; align-items:center; gap:7px; margin-bottom:4px}
+  .msg.me .msg-head{flex-direction:row-reverse}
+  .favatar{width:28px; height:28px; flex:none; border:2px solid; border-radius:5px; background:#0e0f20; padding:1px; display:inline-flex; box-shadow:2px 2px 0 #0007; image-rendering:pixelated}
+  .favatar svg{width:100%; height:100%}
+  .msg-name{font-size:13px; font-weight:700; line-height:1.2}
+  .msg-freq{font-size:9px; color:var(--radio); margin-left:auto}
+  .msg.me .msg-freq{margin:0 auto 0 0}
+  .msg-bubble{font-size:14px; line-height:1.7; color:var(--ink); background:#10182b; border-left:4px solid var(--blue); border-radius:0 9px 9px 9px; padding:9px 12px}
+  .msg.me .msg-bubble{background:#181a30; border-left:none; border-right:4px solid var(--plan); border-radius:9px 0 9px 9px}
+
+  /* evaluator verdict — stamp under the Director's decision */
+  .stamp{display:flex; align-items:center; gap:9px; justify-content:flex-end; margin:-7px 0 15px; max-width:90%; margin-left:auto}
+  .stamp-badge{font-size:10px; font-weight:700; padding:4px 9px; border:2px solid; border-radius:4px; flex:none; white-space:nowrap}
+  .stamp-text{font-size:12px; color:var(--dim); line-height:1.5; text-align:right}
+  .stamp.met .stamp-badge{color:var(--recovery); border-color:var(--recovery); background:#0f2417}
+  .stamp.partial .stamp-badge{color:var(--response); border-color:var(--response); background:#241a12}
+  .stamp.gap .stamp-badge{color:var(--red); border-color:var(--red); background:#2a1116}
+
+  .placeholder{color:var(--dim); font-size:12px; text-align:center; padding:24px 8px; line-height:1.8}
+
+  /* objectives panel */
+  #objlist{display:flex; flex-direction:column; gap:6px}
+  .obj{display:flex; gap:8px; align-items:flex-start; font-size:11px; line-height:1.4}
+  .obj .oi{font-family:"Press Start 2P"; font-size:9px; flex:none; width:14px}
+  .obj.met .oi{color:var(--recovery)} .obj.partial .oi{color:var(--response)} .obj.unmet .oi{color:var(--red)} .obj.pending .oi{color:var(--dim)}
+  .obj .ot{color:var(--ink)} .obj.pending .ot{color:var(--dim)}
+
+  /* severity row */
+  #sevrow{display:flex; gap:5px; margin-top:8px; align-items:center}
+  #sevrow .sl{font-family:"Press Start 2P"; font-size:8px; color:var(--dim)}
+  #sevrow b{flex:1; text-align:center; font-family:"Press Start 2P"; font-size:8px; padding:5px 2px; border:3px solid var(--border); color:var(--dim); background:#0e0f20}
+  #sevrow b.on{color:#000; background:var(--response); border-color:var(--response)}
+  #sevrow b.on.hi{background:var(--red); border-color:var(--red)}
+
+  /* (controller question + evaluator verdict are styled as .sys-line / .stamp in the chat block above) */
+
+  /* debrief */
+  .scorerow{display:flex; gap:14px; justify-content:center; margin:14px 0}
+  .scorebox{text-align:center; border:3px solid var(--border); padding:12px 18px; background:#0e0f20}
+  .scorebox .n{font-family:"Press Start 2P"; font-size:24px; color:var(--plan)}
+  .scorebox .l{font-size:11px; color:var(--dim); margin-top:6px}
+  .grade{font-family:"Press Start 2P"; font-size:40px; text-align:center; margin:6px 0; text-shadow:3px 3px 0 #000}
+
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:#0e0f20}
+  ::-webkit-scrollbar-thumb{background:var(--border); border:2px solid #0e0f20}
+
+  @media(max-width:980px){
+    html,body{height:auto}
+    body{overflow:auto}
+    #app{height:auto; min-height:100vh}
+    #dash{grid-template-columns:1fr; grid-template-rows:auto auto auto}
+    #left{overflow:visible}
+    #room{min-height:560px}
+    #right{min-height:440px}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div id="title" class="pix">☢ NBTC&nbsp;EOC <small>// DRILL DASHBOARD</small></div>
+    <div class="right">
+      <span id="connDot" title="engine link"></span>
+      <button class="chip" id="langTH" onclick="setLang('th')">TH</button>
+      <button class="chip" id="langEN" onclick="setLang('en')">EN</button>
+      <button class="chip" id="btnRestart" onclick="confirmRestart()" data-i18n="restart">↻ RESET</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dash">
+    <!-- LEFT COLUMN: team + status -->
+    <div id="left">
+      <div class="panel" id="statuspanel">
+        <h2 data-i18n="status">STATUS</h2>
+        <div class="phasebar" id="phasebar">
+          <div class="p p1" id="ph1">WARN</div>
+          <div class="p p2" id="ph2">RESP</div>
+          <div class="p p3" id="ph3">RECOV</div>
+        </div>
+        <div class="stat" style="margin-top:14px">
+          <div class="lab"><span data-i18n="readiness">READINESS</span><span id="rdNum">0%</span></div>
+          <div class="meter" id="rdMeter"></div>
+        </div>
+        <div class="stat">
+          <div class="lab"><span data-i18n="coordination">COORDINATION</span><span id="coNum">0%</span></div>
+          <div class="meter" id="coMeter"></div>
+        </div>
+        <div class="lab" style="margin-top:14px"><span data-i18n="situation">SITUATION</span><span id="sitNum">0 / 10</span></div>
+        <div class="sitdots" id="sitdots"></div>
+        <div id="sevrow">
+          <span class="sl" data-i18n="severity">ระดับ</span>
+          <b id="sev1">1</b><b id="sev2">2</b><b id="sev3">3</b><b id="sev4">4</b>
+        </div>
+      </div>
+
+      <div class="panel" id="objpanel">
+        <h2 data-i18n="objectives">OBJECTIVES</h2>
+        <div id="objlist"></div>
+      </div>
+    </div>
+
+    <!-- CENTER: briefing table -->
+    <div id="center">
+      <div class="panel" id="floorpanel">
+        <h2><span data-i18n="floor">EOC TTX ROOM</span> <span class="dim" data-i18n="floorhint">· ห้องซ้อมแผนโรงแรม — เอเจนต์เดินขึ้นรายงานที่โพเดียม</span></h2>
+        <div id="room">
+          <div id="stage">
+            <div id="projector"><div class="slidehdr"></div><div class="slidebody"></div><div class="slidefoot"></div></div>
+            <div id="podium"></div>
+            <div id="facilitator"><span class="fbot"></span><span class="flab" data-i18n="dispatch">AGENT-9</span></div>
+          </div>
+          <div id="floorArea"></div>
+          <div id="roomActor"></div>
+          <div id="roomBubble"></div>
+          <div id="director"><span id="walkie"></span><span id="walkietune"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: roundtable feed -->
+    <div id="right" class="panel">
+      <div id="chatHead">
+        <div id="chatAvatar"></div>
+        <div class="chatmeta">
+          <div id="chatName" class="pix">AGENT-9</div>
+          <div id="chatRole">ผู้อำนวยการฝึก</div>
+        </div>
+        <div class="chip" id="chatStatus"></div>
+      </div>
+      <div id="decisionBanner">
+        <span class="bt" data-i18n="awaitTitle">⏳ รอผู้อำนวยการตัดสินใจ</span>
+        <div id="decisionText"></div>
+        <div class="bh" data-i18n="awaitHint">อนุมัติ/แก้ไข ในแชต Claude Code</div>
+      </div>
+      <div id="chatBody">
+        <div id="dlgbody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= OVERLAYS ================= -->
+
+<!-- TITLE -->
+<div class="overlay show" id="ovTitle">
+  <div class="card"><div class="panel" style="text-align:center">
+    <div class="big">NBTC EOC</div>
+    <div style="font-family:'Press Start 2P';font-size:13px;color:var(--ink);margin-bottom:4px">DISASTER DRILL DASHBOARD</div>
+    <div class="sub">ระบบจำลองการฝึกซ้อมแผน TTX</div>
+    <div id="bot2" style="width:96px;height:96px;margin:10px auto"></div>
+    <p style="font-size:13px;color:var(--dim)" data-i18n="tagline">
+      เฝ้าดูเอเจนต์ผู้มีส่วนได้ส่วนเสียหารือกันเอง — คุณคือ ผอ. กสทช. อนุมัติการตัดสินใจในแต่ละสถานการณ์
+    </p>
+    <p class="hint" data-i18n="serveHint" style="margin-top:14px">
+      เปิดผ่านเซิร์ฟเวอร์: <code>python3 -m http.server</code> แล้วรัน skill <code>event-rpg-sim</code> ใน Claude Code
+    </p>
+    <button class="btn block" onclick="openDashboard()" data-i18n="openDash">▶ เปิดแดชบอร์ด</button>
+  </div></div>
+</div>
+
+<!-- DEBRIEF -->
+<div class="overlay" id="ovDebrief">
+  <div class="card"><div class="panel">
+    <div class="big" style="font-size:18px" data-i18n="debriefTitle">สรุปผลการฝึก</div>
+    <div class="sub">AFTER-ACTION REVIEW</div>
+    <div class="grade" id="grade">A</div>
+    <div class="scorerow">
+      <div class="scorebox"><div class="n" id="dbRd">0</div><div class="l" data-i18n="readiness">READINESS</div></div>
+      <div class="scorebox"><div class="n" id="dbCo">0</div><div class="l" data-i18n="coordination">COORDINATION</div></div>
+    </div>
+    <div id="debriefBody" style="font-size:14px"></div>
+    <button class="btn block" onclick="closeDebrief()" data-i18n="closeDebrief">↻ ปิด</button>
+  </div></div>
+</div>
+
+<script>
+/* =========================================================
+   NBTC EOC — Disaster Drill DASHBOARD (view-only)
+   The engine is Claude Code: it role-plays the 10 stakeholders,
+   runs the roundtable, and writes ./sim-state.json. This page
+   polls that file and visualizes it. No API keys in the browser.
+   ========================================================= */
+
+/* ---------- pixel bot sprite (inline SVG, NES robot) ---------- */
+function botSVG(){
+  return `<svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    <rect x="6" y="0" width="1" height="2" fill="#f7d51d"/><rect x="6" y="0" width="2" height="1" fill="#f78c1d"/>
+    <rect x="3" y="2" width="10" height="8" fill="#9aa0c8"/>
+    <rect x="3" y="2" width="10" height="1" fill="#c4c9e8"/>
+    <rect x="4" y="4" width="3" height="2" fill="#0b0c1a"/><rect x="9" y="4" width="3" height="2" fill="#0b0c1a"/>
+    <rect x="5" y="4" width="1" height="1" fill="#3ad17a"/><rect x="10" y="4" width="1" height="1" fill="#3ad17a"/>
+    <rect x="6" y="7" width="4" height="1" fill="#0b0c1a"/>
+    <rect x="2" y="10" width="12" height="4" fill="#5a5f8e"/>
+    <rect x="2" y="10" width="12" height="1" fill="#9aa0c8"/>
+    <rect x="6" y="11" width="1" height="2" fill="#3ad17a"/><rect x="9" y="11" width="1" height="2" fill="#f7d51d"/>
+    <rect x="1" y="11" width="1" height="2" fill="#9aa0c8"/><rect x="14" y="11" width="1" height="2" fill="#9aa0c8"/>
+    <rect x="4" y="14" width="3" height="2" fill="#3a3d63"/><rect x="9" y="14" width="3" height="2" fill="#3a3d63"/>
+  </svg>`;
+}
+
+/* ---------- pixel person sprite (parametric per role) ---------- */
+function iconRects(type){
+  switch(type){
+    case "star":     return `<rect x="11" y="0" width="1" height="3" fill="#f7d51d"/><rect x="10" y="1" width="3" height="1" fill="#f7d51d"/>`;
+    case "antenna":  return `<rect x="12" y="0" width="1" height="3" fill="#3a8ee7"/><rect x="11" y="0" width="1" height="1" fill="#3a8ee7"/><rect x="13" y="0" width="1" height="1" fill="#3a8ee7"/>`;
+    case "node":     return `<rect x="11" y="0" width="1" height="1" fill="#8a5cf6"/><rect x="13" y="0" width="1" height="1" fill="#8a5cf6"/><rect x="12" y="1" width="1" height="1" fill="#8a5cf6"/><rect x="11" y="2" width="1" height="1" fill="#8a5cf6"/><rect x="13" y="2" width="1" height="1" fill="#8a5cf6"/>`;
+    case "mega":     return `<rect x="11" y="1" width="1" height="2" fill="#f78c1d"/><rect x="12" y="0" width="2" height="4" fill="#f78c1d"/>`;
+    case "clipboard":return `<rect x="11" y="0" width="3" height="4" fill="#f7d51d"/><rect x="12" y="1" width="1" height="1" fill="#0b0c1a"/><rect x="12" y="3" width="1" height="1" fill="#0b0c1a"/>`;
+    case "broadcast":return `<rect x="12" y="0" width="1" height="4" fill="#3a8ee7"/><rect x="11" y="3" width="3" height="1" fill="#3a8ee7"/><rect x="10" y="1" width="1" height="1" fill="#3a8ee7"/><rect x="14" y="1" width="1" height="1" fill="#3a8ee7"/>`;
+    case "phone":    return `<rect x="11" y="0" width="3" height="1" fill="#8a5cf6"/><rect x="11" y="0" width="1" height="3" fill="#8a5cf6"/><rect x="13" y="0" width="1" height="3" fill="#8a5cf6"/><rect x="11" y="3" width="3" height="1" fill="#8a5cf6"/>`;
+    case "tower":    return `<rect x="12" y="0" width="1" height="4" fill="#e7402c"/><rect x="11" y="1" width="3" height="1" fill="#e7402c"/><rect x="10" y="0" width="1" height="1" fill="#e7402c"/><rect x="14" y="0" width="1" height="1" fill="#e7402c"/>`;
+    case "cross":    return `<rect x="11" y="1" width="3" height="1" fill="#e7402c"/><rect x="12" y="0" width="1" height="3" fill="#e7402c"/>`;
+    case "bolt":     return `<rect x="12" y="0" width="1" height="2" fill="#f7d51d"/><rect x="11" y="2" width="2" height="1" fill="#f7d51d"/><rect x="11" y="2" width="1" height="2" fill="#f7d51d"/>`;
+    case "wave":     return `<rect x="10" y="2" width="1" height="1" fill="#3ad17a"/><rect x="11" y="1" width="1" height="3" fill="#3ad17a"/><rect x="12" y="0" width="1" height="4" fill="#3ad17a"/><rect x="13" y="1" width="1" height="3" fill="#3ad17a"/>`;
+    case "shield":   return `<rect x="11" y="0" width="3" height="1" fill="#b59a3a"/><rect x="11" y="2" width="3" height="1" fill="#b59a3a"/>`;
+    case "pulse":    return `<rect x="11" y="0" width="3" height="3" fill="#ffffff"/><rect x="12" y="0" width="1" height="3" fill="#e7402c"/><rect x="11" y="1" width="3" height="1" fill="#e7402c"/>`;
+    case "alert":    return `<rect x="12" y="0" width="1" height="1" fill="#f5a623"/><rect x="11" y="1" width="3" height="1" fill="#f5a623"/><rect x="10" y="2" width="5" height="1" fill="#f5a623"/><rect x="12" y="1" width="1" height="1" fill="#0b0c1a"/>`;
+    case "police":   return `<rect x="11" y="0" width="3" height="1" fill="#3a6ea5"/><rect x="10" y="1" width="5" height="2" fill="#3a6ea5"/><rect x="12" y="1" width="1" height="1" fill="#f7d51d"/>`;
+    case "gov":      return `<rect x="10" y="2" width="5" height="2" fill="#8a7a3a"/><rect x="11" y="0" width="3" height="2" fill="#8a7a3a"/><rect x="12" y="0" width="1" height="1" fill="#c4b56a"/>`;
+    case "ems":      return `<rect x="11" y="1" width="3" height="1" fill="#e7402c"/><rect x="12" y="0" width="1" height="3" fill="#e7402c"/><rect x="10" y="0" width="1" height="1" fill="#ffffff"/><rect x="14" y="0" width="1" height="1" fill="#ffffff"/>`;
+    default: return "";
+  }
+}
+function personSVG(seat){
+  const u = seat.color, skin="#e8b88a", dark="#0b0c1a", hair="#3a2a1a";
+  return `<svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    ${iconRects(seat.icon)}
+    <rect x="5" y="2" width="6" height="2" fill="${hair}"/>
+    <rect x="5" y="3" width="6" height="4" fill="${skin}"/>
+    <rect x="5" y="3" width="6" height="1" fill="${hair}"/>
+    <rect x="6" y="5" width="1" height="1" fill="${dark}"/>
+    <rect x="9" y="5" width="1" height="1" fill="${dark}"/>
+    <rect x="3" y="8" width="10" height="6" fill="${u}"/>
+    <rect x="3" y="8" width="10" height="1" fill="#ffffff" opacity="0.25"/>
+    <rect x="7" y="8" width="2" height="2" fill="${dark}"/>
+    <rect x="2" y="9" width="1" height="4" fill="${u}"/>
+    <rect x="13" y="9" width="1" height="4" fill="${u}"/>
+    <rect x="2" y="13" width="1" height="1" fill="${skin}"/>
+    <rect x="13" y="13" width="1" height="1" fill="${skin}"/>
+  </svg>`;
+}
+/* back view (walking away / toward the stage) — back of head, no face */
+function personBackSVG(seat){
+  const u = seat.color, skin="#e8b88a", hair="#2e2114";
+  return `<svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    ${iconRects(seat.icon)}
+    <rect x="5" y="2" width="6" height="5" fill="${hair}"/>
+    <rect x="5" y="2" width="6" height="1" fill="#3a2a1a"/>
+    <rect x="3" y="8" width="10" height="6" fill="${u}"/>
+    <rect x="3" y="8" width="10" height="1" fill="${u}"/>
+    <rect x="7" y="8" width="2" height="5" fill="#00000033"/>
+    <rect x="2" y="9" width="1" height="4" fill="${u}"/>
+    <rect x="13" y="9" width="1" height="4" fill="${u}"/>
+    <rect x="2" y="13" width="1" height="1" fill="${skin}"/>
+    <rect x="13" y="13" width="1" height="1" fill="${skin}"/>
+  </svg>`;
+}
+function seatSVG(seat){ return seat.facilitator ? botSVG() : personSVG(seat); }
+
+/* ---------- command-desk scene sprites ---------- */
+/* the YOU = Director, seated side-profile at the near edge of the table */
+function directorSVG(){
+  const skin="#e8b88a", dark="#0b0c1a", hair="#3a2a1a", u="#4a6fa5", uHi="#5d84bd", pants="#2a3550";
+  return `<svg viewBox="0 0 28 32" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    <rect x="18" y="9" width="5" height="18" fill="#1a1c2e"/>
+    <rect x="18" y="9" width="1" height="18" fill="#23263d"/>
+    <rect x="9" y="2" width="11" height="3" fill="${hair}"/>
+    <rect x="16" y="2" width="4" height="7" fill="${hair}"/>
+    <rect x="9" y="4" width="8" height="6" fill="${skin}"/>
+    <rect x="9" y="4" width="8" height="1" fill="${hair}"/>
+    <rect x="9" y="6" width="1" height="2" fill="${dark}"/>
+    <rect x="10" y="9" width="6" height="1" fill="${hair}"/>
+    <rect x="7" y="11" width="13" height="11" fill="${u}"/>
+    <rect x="7" y="11" width="13" height="1" fill="${uHi}"/>
+    <rect x="11" y="11" width="2" height="9" fill="${uHi}"/>
+    <rect x="5" y="13" width="3" height="7" fill="${u}"/>
+    <rect x="5" y="19" width="3" height="1" fill="${uHi}"/>
+    <rect x="4" y="20" width="14" height="3" fill="${pants}"/>
+    <rect x="2" y="22" width="6" height="3" fill="${pants}"/>
+    <rect x="2" y="25" width="3" height="6" fill="${pants}"/>
+    <rect x="2" y="31" width="5" height="1" fill="${dark}"/>
+  </svg>`;
+}
+/* handheld walkie-talkie unit (own element; .up class raises it) */
+function walkieSVG(){
+  return `<svg viewBox="0 0 12 18" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="0" width="2" height="5" fill="#14161f"/>
+    <rect x="5" y="0" width="2" height="1" fill="#ffb347"/>
+    <rect x="3" y="4" width="6" height="13" fill="#2a2d4a"/>
+    <rect x="3" y="4" width="6" height="1" fill="#3a3d63"/>
+    <rect x="3" y="4" width="6" height="2" fill="#ffb347"/>
+    <rect x="4" y="8" width="4" height="3" fill="#06121a"/>
+    <rect x="4" y="12" width="1" height="1" fill="#3a3d63"/><rect x="6" y="12" width="1" height="1" fill="#3a3d63"/>
+    <rect x="4" y="14" width="1" height="1" fill="#3a3d63"/><rect x="6" y="14" width="1" height="1" fill="#3a3d63"/>
+  </svg>`;
+}
+/* miniature briefing-table scene for the title splash */
+function scenePreviewSVG(){
+  // a row of 4 seated heads behind a table, with the Director + walkie in the foreground
+  const heads=[["#3a8ee7",6],["#f78c1d",18],["#8a5cf6",30],["#e7402c",42]].map(([c,x])=>
+    `<rect x="${x}" y="8" width="8" height="2" fill="#3a2a1a"/><rect x="${x}" y="10" width="8" height="5" fill="#e8b88a"/>`+
+    `<rect x="${x-1}" y="15" width="10" height="6" fill="${c}"/>`).join("");
+  return `<svg viewBox="0 0 64 48" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    ${heads}
+    <rect x="2" y="23" width="60" height="5" fill="#3a3d63"/><rect x="2" y="23" width="60" height="1" fill="#4a4e78"/>
+    <rect x="2" y="28" width="60" height="2" fill="#23263d"/>
+    <rect x="40" y="34" width="8" height="2" fill="#3a2a1a"/><rect x="40" y="36" width="6" height="5" fill="#e8b88a"/>
+    <rect x="38" y="41" width="11" height="7" fill="#4a6fa5"/><rect x="38" y="41" width="11" height="1" fill="#5d84bd"/>
+    <rect x="34" y="40" width="3" height="8" fill="#2a2d4a"/><rect x="34" y="40" width="3" height="2" fill="#ffb347"/>
+    <rect x="14" y="40" width="8" height="8" fill="#5a5f8e"/><rect x="14" y="40" width="8" height="1" fill="#9aa0c8"/>
+    <rect x="16" y="42" width="1" height="1" fill="#3ad17a"/><rect x="19" y="42" width="1" height="1" fill="#3ad17a"/>
+  </svg>`;
+}
+
+/* ---------- i18n (UI chrome) ---------- */
+const I18N = {
+  th:{
+    restart:"↻ รีเซ็ต", status:"สถานะ", team:"ทีม EOC", objectives:"วัตถุประสงค์", severity:"ระดับ",
+    evaluator:"ผู้ประเมิน", vMet:"✓ ผ่าน", vPartial:"⚠ บางส่วน", vGap:"✗ ช่องว่าง",
+    readiness:"ความพร้อม", coordination:"การประสานงาน", situation:"สถานการณ์",
+    floor:"ผังข่ายสื่อสาร", floorhint:"· กอปภ.จังหวัด ประสาน · กสทช. จัดสรรคลื่น · ผอ. สั่งการผ่านวิทยุ", licensed:"ความถี่ที่อนุญาต",
+    radio:"วิทยุสื่อสาร", standby:"ไม่มีสัญญาณ · สแตนด์บาย", live:"● สด", preview:"ดูตัวอย่าง",
+    dispatch:"ศูนย์สั่งการ", transmit:"กำลังส่งสัญญาณ",
+    tagline:"เฝ้าดูเอเจนต์ผู้มีส่วนได้ส่วนเสียหารือกันเอง — คุณคือ ผอ. กสทช. อนุมัติการตัดสินใจในแต่ละสถานการณ์",
+    serveHint:'เปิดผ่านเซิร์ฟเวอร์: <code>python3 -m http.server</code> แล้วรัน skill <code>event-rpg-sim</code> ใน Claude Code',
+    openDash:"▶ เปิดแดชบอร์ด",
+    debriefTitle:"สรุปผลการฝึก", again:"↻ ฝึกอีกครั้ง", closeDebrief:"↻ ปิด",
+    facTag:"ผู้ดำเนินฝึก", idle:"ว่าง", talking:"กำลังพูด", deliberating:"กำลังหารือ",
+    director:"ผอ. กสทช.", directorTag:"ผู้อำนวยการ", roundtable:"โต๊ะประชุม",
+    awaitTitle:"⏳ ต้องตัดสินใจ — ผู้อำนวยการ", awaitHint:"ตัดสินใจ (หรือซักถามฝ่าย) ในแชต Claude Code",
+    proposed:"⊕ ข้อเสนอการตัดสินใจ",
+    waiting:"⏳ รอเอนจินเริ่มการฝึก…",
+    waitingHow:"รัน skill <b>event-rpg-sim</b> ใน Claude Code แล้วการประชุมจะปรากฏที่นี่",
+    noServe:"⚠ อ่านไฟล์สถานะไม่ได้ — ต้องเปิดผ่านเซิร์ฟเวอร์ (python3 -m http.server) ไม่ใช่ file://"
+  },
+  en:{
+    restart:"↻ RESET", status:"STATUS", team:"EOC TEAM", objectives:"OBJECTIVES", severity:"TIER",
+    evaluator:"EVALUATOR", vMet:"✓ MET", vPartial:"⚠ PARTIAL", vGap:"✗ GAP",
+    readiness:"READINESS", coordination:"COORDINATION", situation:"SITUATION",
+    floor:"COMMS NETWORK", floorhint:"· กอปภ. coordinates · NBTC allocates spectrum · Director commands by radio", licensed:"Licensed freqs",
+    radio:"RADIO CHATTER", standby:"NO SIGNAL · STANDBY", live:"● LIVE", preview:"PREVIEW",
+    dispatch:"DISPATCH", transmit:"TRANSMITTING",
+    tagline:"Watch the stakeholder agents deliberate among themselves — you are the NBTC Director, approving each situation's decision.",
+    serveHint:'Serve it: <code>python3 -m http.server</code>, then run the <code>event-rpg-sim</code> skill in Claude Code',
+    openDash:"▶ OPEN DASHBOARD",
+    debriefTitle:"AFTER-ACTION REVIEW", again:"↻ RUN AGAIN", closeDebrief:"↻ CLOSE",
+    facTag:"FACILITATOR", idle:"IDLE", talking:"TALKING", deliberating:"DELIBERATING",
+    director:"NBTC Director", directorTag:"DIRECTOR", roundtable:"ROUNDTABLE",
+    awaitTitle:"⏳ DECISION REQUIRED — DIRECTOR", awaitHint:"Decide (or probe an agency) in the Claude Code chat",
+    proposed:"⊕ PROPOSED DECISION",
+    waiting:"⏳ Waiting for the engine to start…",
+    waitingHow:"Run the <b>event-rpg-sim</b> skill in Claude Code and the roundtable will appear here",
+    noServe:"⚠ Can't read the state file — open via a static server (python3 -m http.server), not file://"
+  }
+};
+
+/* ---------- radio nets (ข่าย) — clusters + real frequencies from the NBTC slide ---------- */
+const HUB = {th:"กอปภ.จังหวัด", en:"Provincial DPM Command", thd:"ศูนย์บัญชาการประสานงานกลาง", end:"Central coordination hub"};
+const NETS = {
+  command: {th:"บัญชาการ/เตือนภัย", en:"Command/Warning",   color:"#f78c1d", freq:"161.200"},
+  gov:     {th:"ข่ายราชการ",        en:"Govt Net",          color:"#e7402c", freq:"161.200"},
+  ar:      {th:"ข่ายวิทยุสมัครเล่น", en:"Amateur Radio (AR)", color:"#8a5cf6", freq:"145.000"},
+  cb:      {th:"ข่ายประชาชน (CB)",   en:"Citizen Band",      color:"#3ad17a", freq:"245.000"},
+  found:   {th:"ข่ายมูลนิธิ",        en:"Foundations",       color:"#e85d9a", freq:"168.275"},
+  nbtc:    {th:"กสทช. จัดสรรคลื่น",   en:"NBTC spectrum",     color:"#f7d51d", freq:"จัดสรร"},
+  bcast:   {th:"กระจายเสียง/โทรคมนาคม", en:"Broadcast/Telecom", color:"#3a8ee7", freq:"FM/CBS"}
+};
+const NET_ORDER = ["gov","ar","cb","found","nbtc","bcast","command"];
+const LICENSED = "168.4750 / 168.7750 / 173.4750 / 173.8750 MHz";
+
+/* ---------- seats: AGENT-9 facilitator + the full ผังข่ายสื่อสาร roster ---------- */
+const SEATS = [
+  {id:"agent9", facilitator:true, icon:"robot", color:"#3ad17a", net:"command", freq:"",
+   th:"AGENT-9", en:"AGENT-9", thd:"ผู้อำนวยการฝึก", end:"Exercise Facilitator"},
+
+  /* ข่ายราชการ · 161.200 MHz */
+  {id:"police", icon:"police", color:"#3a6ea5", net:"gov", freq:"161.200",
+   th:"ตำรวจ", en:"Police", thd:"ตำรวจภูธรจังหวัด", end:"Provincial Police"},
+  {id:"army2", icon:"shield", color:"#b59a3a", net:"gov", freq:"161.200",
+   th:"ทหาร (กองทัพภาคที่ 2)", en:"Military (2nd Army)", thd:"ค่ายสุรนารี · สื่อสาร/กำลังสำรอง", end:"Suranari · backup comms"},
+  {id:"dopa", icon:"gov", color:"#8a7a3a", net:"gov", freq:"161.200",
+   th:"ฝ่ายปกครอง", en:"Interior/DOPA", thd:"อำเภอ/กำนัน/ผู้ใหญ่บ้าน", end:"District admin network"},
+  {id:"narenthorn", icon:"ems", color:"#e7402c", net:"gov", freq:"161.200",
+   th:"ศูนย์นเรนทร", en:"Narenthorn EMS", thd:"การแพทย์ฉุกเฉิน 1669", end:"Emergency medical 1669"},
+
+  /* ข่ายวิทยุสมัครเล่น · 145.000 MHz */
+  {id:"ar", icon:"antenna", color:"#8a5cf6", net:"ar", freq:"145.000",
+   th:"วิทยุสมัครเล่น (AR)", en:"Amateur Radio", thd:"อาสาสมัครสื่อสารสำรอง", end:"Volunteer backup net"},
+
+  /* ข่ายประชาชน CB · 245.000/245.500/78.500 */
+  {id:"cb", icon:"node", color:"#3ad17a", net:"cb", freq:"245.000 / 245.500 / 78.500",
+   th:"ข่ายประชาชน (CB)", en:"Citizen Band", thd:"CB 245 ช่อง 1/41 · CB 78", end:"CB 245 ch.1/41 · CB 78"},
+
+  /* ข่ายมูลนิธิ · 168.275 MHz */
+  {id:"relief_a", icon:"cross", color:"#e85d9a", net:"found", freq:"168.275",
+   th:"มูลนิธิฯ A", en:"Foundation A", thd:"กู้ภัย/บรรเทาทุกข์หน้างาน", end:"Rescue & relief NGO"},
+  {id:"relief_b", icon:"cross", color:"#f78c1d", net:"found", freq:"168.275",
+   th:"มูลนิธิฯ B", en:"Foundation B", thd:"กู้ภัย/ลำเลียงผู้ป่วย", end:"Rescue & casualty transport"},
+  {id:"relief_c", icon:"cross", color:"#3a8ee7", net:"found", freq:"168.275",
+   th:"มูลนิธิฯ C", en:"Foundation C", thd:"กู้ภัย/สนับสนุนพื้นที่", end:"Rescue & area support"},
+
+  /* กสทช. — ผู้จัดสรร/กำกับคลื่น */
+  {id:"nbtc_region", icon:"star", color:"#f7d51d", net:"nbtc", freq:"จัดสรร/กำกับ",
+   th:"กสทช. ภาค 2 / เขต", en:"NBTC Region 2 / Zone", thd:"อำนาจคลื่น/ใบอนุญาตในพื้นที่", end:"Spectrum authority on site"},
+  {id:"sailom", icon:"wave", color:"#3a8ee7", net:"nbtc", freq:"เฝ้าระวังคลื่น",
+   th:"ศูนย์สายลม", en:"Sai Lom Center", thd:"เฝ้าระวัง/ประสานคลื่นกลาง", end:"Central spectrum monitoring"},
+  {id:"nbtc_hq", icon:"node", color:"#d4af37", net:"nbtc", freq:"EWS-TV",
+   th:"สำนักงาน กสทช. (ส่วนกลาง)", en:"NBTC HQ Office", thd:"นโยบายคลื่นชาติ · EWS ทีวี · โอเปอเรเตอร์", end:"National spectrum · EWS-TV"},
+
+  /* กระจายเสียง/โทรคมนาคม */
+  {id:"radio_local", icon:"broadcast", color:"#3a8ee7", net:"bcast", freq:"FM ท้องถิ่น",
+   th:"วิทยุกระจายเสียงในพื้นที่", en:"Local Radio", thd:"สถานี FM ในพื้นที่", end:"Local FM broadcasters"},
+  {id:"swt", icon:"tower", color:"#e7402c", net:"bcast", freq:"สวท. FM/AM",
+   th:"สวท. นครราชสีมา", en:"Radio Thailand", thd:"สถานีวิทยุของรัฐ", end:"State radio station"},
+  {id:"pr_prov", icon:"mega", color:"#f78c1d", net:"bcast", freq:"สารสาธารณะ",
+   th:"ประชาสัมพันธ์จังหวัด", en:"Provincial PR", thd:"ช่องสื่อสารของผู้ว่าฯ", end:"Governor's PR channel"},
+  {id:"telco", icon:"phone", color:"#8a5cf6", net:"bcast", freq:"CBS มือถือ",
+   th:"ผู้ประกอบกิจการโทรคมนาคม", en:"Telecom Operators", thd:"AWN / TUC / NT · CBS", end:"AWN / TUC / NT · CBS"},
+
+  /* บัญชาการ/เตือนภัย — รอบฮับ */
+  {id:"ddpm", icon:"clipboard", color:"#f78c1d", net:"command", freq:"161.200",
+   th:"สำนักงาน ปภ.", en:"DDPM Office", thd:"เจ้าของ MSEL/บัญชาการภัย", end:"Disaster command"},
+  {id:"ndwc", icon:"alert", color:"#f5a623", net:"command", freq:"ออกคำเตือน",
+   th:"ศูนย์เตือนภัยพิบัติแห่งชาติ", en:"NDWC (under DDPM)", thd:"วิเคราะห์/ออกคำเตือน (สังกัด ปภ.)", end:"Originates warnings"},
+  {id:"health", icon:"pulse", color:"#e85d9a", net:"command", freq:"161.200",
+   th:"สาธารณสุขจังหวัด / รพ.มหาราช", en:"Provincial Health / Maharat", thd:"คงการสื่อสารการแพทย์ · ผู้ป่วย", end:"Medical comms continuity"},
+  {id:"local_agencies", icon:"bolt", color:"#f7d51d", net:"command", freq:"161.200",
+   th:"ท้องถิ่น/กฟภ./รพ.", en:"Local Agencies / PEA", thd:"กฟภ. · ไฟฟ้า · โครงสร้างพื้นฐาน", end:"PEA · power · infrastructure"}
+];
+
+/* ---------- local view state (mirrors the engine's sim-state.json) ---------- */
+const S = {
+  lang:"th",
+  readiness:0, coordination:0, situation:0, phase:1, severity:0, objectives:[],
+  active:"agent9",
+  lastRev:-1, rendered:0, over:false, polling:false
+};
+const STATE_URL = "./sim-state.json";
+const LANG_LS = "nbtc_eoc_lang";
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const t = k => (I18N[S.lang][k] ?? I18N.en[k] ?? k);
+function esc(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+const seatById = id => SEATS.find(s=>s.id===id) || SEATS[0];
+const seatName = seat => S.lang==="th"?seat.th:seat.en;
+const seatDesc = seat => S.lang==="th"?seat.thd:seat.end;
+
+/* ---------- language ---------- */
+function setLang(l){
+  S.lang=l; localStorage.setItem(LANG_LS,l);
+  document.documentElement.lang=l;
+  $("#langTH").classList.toggle("on",l==="th");
+  $("#langEN").classList.toggle("on",l==="en");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const k=el.getAttribute("data-i18n");
+    if(I18N[l][k]!==undefined) el.innerHTML=I18N[l][k];
+  });
+  renderRoom();
+  renderObjectives(S.objectives);
+  setHeader(S.active, false);
+}
+
+/* ---------- sprites ---------- */
+function initSprites(){ $("#bot2").innerHTML=scenePreviewSVG(); }
+
+/* ---------- comms-network scene (hub-and-spoke) ---------- */
+/* central กอปภ.จังหวัด command-post sprite */
+function hubSVG(){
+  return `<svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    <rect x="8" y="0" width="1" height="4" fill="#9aa0c8"/><rect x="9" y="0" width="2" height="1" fill="#f7d51d"/>
+    <rect x="3" y="5" width="10" height="9" fill="#3a3d63"/><rect x="3" y="5" width="10" height="1" fill="#4a4e78"/>
+    <rect x="5" y="7" width="2" height="2" fill="#3ad17a"/><rect x="9" y="7" width="2" height="2" fill="#3ad17a"/>
+    <rect x="7" y="10" width="2" height="4" fill="#0b0c1a"/>
+    <rect x="2" y="14" width="12" height="2" fill="#23263d"/></svg>`;
+}
+const cap = (s,n)=>{ s=s||""; return s.length>n? s.slice(0,n-1)+"…" : s; };
+const netLabel = seat => { const m=NETS[seat&&seat.net]; return m?(S.lang==="th"?m.th:m.en):""; };
+/* round-table positions (% within #floorArea): banquet rows, one table per ข่าย */
+/* banquet-hall layout (% of #floorArea), echoing the ปภ. seating chart: central head table + tables around */
+const TABLEPOS = {command:[50,52], gov:[21,24], bcast:[79,24], ar:[15,54], nbtc:[85,54], found:[33,84], cb:[67,84]};
+const PHASE_LABELS = { th:["—","เฝ้าระวัง","ตอบสนอง","ฟื้นฟู"], en:["—","WARNING","RESPONSE","RECOVERY"] };
+
+function seatHTML(seat){
+  return `<div class="tseat sit${S.active===seat.id?' sel':''}" data-seat="${seat.id}">
+    <span class="tsprite">${personSVG(seat)}</span>
+    <span class="tplate" style="color:${seat.color}">${esc(seatName(seat))}</span>
+    ${seat.freq?`<span class="freqlabel">📻 ${esc(seat.freq)}</span>`:""}</div>`;
+}
+/* the projector shows the live situation/briefing slide */
+function renderProjectorSlide(){
+  const h=$("#projector .slidehdr"), b=$("#projector .slidebody"), f=$("#projector .slidefoot");
+  if(!h||!b||!f) return;
+  const th=S.lang==="th";
+  h.textContent = `⚠ ${th?"สถานการณ์":"INJECT"} ${S.situation||0}/10`;
+  b.textContent = S.inject || (th?"— เตรียมพร้อม รอเริ่มการฝึก —":"— standing by, awaiting drill —");
+  const ph=(PHASE_LABELS[th?"th":"en"][S.phase]||"—");
+  f.innerHTML = `<span class="ph">${th?"ระยะ":"PHASE"}: ${esc(ph)}</span><span class="sv">${th?"ระดับ":"TIER"} ${S.severity||0}</span>`;
+}
+/* dispatcher: PixiJS scene if available, else the original DOM/SVG room (fallback) */
+function renderRoom(){
+  renderProjectorSlide();
+  const fb=document.querySelector("#facilitator .fbot"); if(fb) fb.innerHTML=botSVG();
+  const dr=$("#director");
+  if(dr){ const nm = S.lang==="th" ? "▸ ผอ.กสทช. (คุณ)" : "▸ NBTC Director (YOU)";
+    dr.innerHTML=directorSVG()+`<span id="dirname">${nm}</span><span id="walkie">${walkieSVG()}</span><span id="walkietune"></span>`;
+    dr.style.display = PixiRoom.ok ? "none" : "";   // Pixi renders the player at the head table instead
+  }
+  if(PixiRoom.ok) PixiRoom.build(); else renderRoomDOM();
+}
+function renderRoomDOM(){
+  const fa=$("#floorArea"); if(!fa) return;
+  fa.innerHTML="";
+  NET_ORDER.forEach(nk=>{
+    const seats=SEATS.filter(s=>!s.facilitator && s.net===nk);
+    if(!seats.length) return;
+    const meta=NETS[nk], p=TABLEPOS[nk]||[50,50];
+    const tb=document.createElement("div");
+    tb.className="rtable"; tb.dataset.net=nk;
+    tb.style.left=p[0]+"%"; tb.style.top=p[1]+"%";
+    const lab=(S.lang==="th"?meta.th:meta.en)+(meta.freq?` · ${meta.freq}`:"");
+    tb.innerHTML=`<div class="rtlabel" style="border-color:${meta.color};color:${meta.color}">${esc(lab)}</div>
+      <div class="rtseats">${seats.map(seatHTML).join("")}</div><div class="rtellipse"></div>`;
+    fa.appendChild(tb);
+  });
+  fa.querySelectorAll(".tseat").forEach(el=>el.onclick=()=>selectSeat(el.dataset.seat));
+}
+/* agent stands and walks from its table up to the podium (back view), then faces the room */
+function walkAgentToPodium(seat, el){
+  const actor=$("#roomActor"), room=$("#room"); if(!actor||!room) return;
+  actor.innerHTML=personBackSVG(seat); actor.classList.add("show","walking");
+  if(el){
+    const rr=room.getBoundingClientRect(), er=el.getBoundingClientRect();
+    const sx=((er.left+er.width/2)-rr.left)/rr.width*100;
+    const sy=((er.top+er.height/2)-rr.top)/rr.height*100;
+    actor.style.transition="none"; actor.style.left=sx+"%"; actor.style.top=sy+"%";
+    void actor.offsetWidth;
+  }
+  actor.style.transition="left .9s linear, top .9s linear";
+  actor.style.left="50%"; actor.style.top="24%";
+  setTimeout(()=>{ actor.classList.remove("walking"); actor.innerHTML=personSVG(seat); }, 950);
+}
+/* drive the room: active agent walks+talks, walkie tunes/raises, verdict tints, idle */
+function updateRoom(speaker, status, lastKind, verdict, lastText){
+  const transmitting = status==="awaiting_approval" || lastKind==="director";
+  const dir=$("#director"), wk=$("#walkie"), tune=$("#walkietune");
+  const seat=speaker?seatById(speaker):null;
+  if(wk){
+    const wasUp=wk.classList.contains("up");
+    wk.classList.toggle("up", transmitting);
+    if(transmitting && !wasUp){ const n=$("#room"); n.classList.add("crackle"); setTimeout(()=>n.classList.remove("crackle"),600); }
+  }
+  if(tune && dir){
+    const f = seat && seat.freq ? seat.freq : "";
+    if(f){ tune.textContent="📻 "+f; dir.classList.add("tuned"); } else dir.classList.remove("tuned");
+  }
+  // speech bubble removed (it overlapped the scene; the line is shown in the right chat feed)
+  const bubble=$("#roomBubble"); if(bubble) bubble.classList.remove("show");
+  if(PixiRoom.ok) PixiRoom.update(seat, lastKind, verdict);
+  else updateRoomDOM(seat, lastKind, verdict);
+}
+function updateRoomDOM(seat, lastKind, verdict){
+  document.querySelectorAll("#floorArea .tseat").forEach(s=>{ s.classList.remove("active","met","partial","gap","away"); s.classList.add("sit"); });
+  $("#facilitator").classList.remove("active");
+  const actor=$("#roomActor");
+  if(seat && seat.facilitator){
+    $("#facilitator").classList.add("active");
+    if(actor) actor.classList.remove("show","walking");
+  } else if(seat){
+    const el=document.querySelector(`#floorArea .tseat[data-seat="${seat.id}"]`);
+    if(el){ el.classList.remove("sit"); el.classList.add("active","away");
+      if(lastKind==="eval" && verdict){ const v=verdict==="met"?"met":verdict==="partial"?"partial":"gap"; el.classList.add(v); } }
+    walkAgentToPodium(seat, el);
+  } else if(actor){ actor.classList.remove("show","walking"); }
+}
+function renderSeatList(){
+  const l=$("#seatlist"); if(!l) return; l.innerHTML="";
+  SEATS.forEach(seat=>{
+    const d=document.createElement("div");
+    d.className="sli"+(S.active===seat.id?" sel":"");
+    d.dataset.seat=seat.id;
+    d.onclick=()=>selectSeat(seat.id);
+    d.innerHTML=`<span class="sav">${seatSVG(seat)}</span>
+      <span class="smeta"><span class="snm" style="color:${seat.color}">${esc(seatName(seat))}</span>
+      <span class="sds">${esc(seatDesc(seat))}</span></span>
+      ${seat.facilitator?`<span class="ytag" style="background:var(--recovery)">${esc(t("facTag"))}</span>`:""}`;
+    l.appendChild(d);
+  });
+}
+function selectSeat(id){ highlightSeat(id); setHeader(id,false); }
+
+function highlightSeat(id){
+  S.active=id;
+  document.querySelectorAll("#floorArea .tseat").forEach(r=>r.classList.toggle("sel", r.dataset.seat===id));
+  if(PixiRoom.ok) PixiRoom.highlight(id);
+}
+function markTalking(seatId){ /* speaker emphasis handled by updateNet (walk + bob) */ }
+function setHeader(seatId, speaking){
+  const seat=seatById(seatId);
+  $("#chatAvatar").innerHTML=seatSVG(seat);
+  $("#chatName").textContent=seatName(seat);
+  $("#chatRole").textContent=seatDesc(seat);
+  const st=$("#chatStatus");
+  st.textContent = speaking ? t("talking") : (seat.facilitator ? t("facTag") : t("idle"));
+  st.classList.toggle("on", speaking);
+}
+
+/* ---------- status meters ---------- */
+function renderStatus(){
+  fillMeter("#rdMeter","#rdNum",S.readiness);
+  fillMeter("#coMeter","#coNum",S.coordination);
+  $("#sitNum").textContent=`${S.situation} / 10`;
+  ["ph1","ph2","ph3"].forEach((id,i)=>$("#"+id).classList.toggle("act",S.phase===i+1));
+  const d=$("#sitdots"); d.innerHTML="";
+  for(let i=1;i<=10;i++){ const b=document.createElement("b"); if(i<=S.situation)b.classList.add("on"); d.appendChild(b); }
+}
+function fillMeter(mSel,nSel,val){
+  const m=$(mSel); m.innerHTML="";
+  m.classList.remove("warn","crit");
+  if(val<30)m.classList.add("crit"); else if(val<55)m.classList.add("warn");
+  const segs=10, filled=Math.round(val/10);
+  for(let i=0;i<segs;i++){ const s=document.createElement("i"); if(i<filled)s.classList.add("f"); m.appendChild(s); }
+  $(nSel).textContent=val+"%";
+}
+
+/* ---------- alert log (rebuilt from state) ---------- */
+function ensureLog(){
+  let log=$("#log");
+  if(!log){
+    const host=document.createElement("div");
+    host.className="panel"; host.id="logpanel";
+    host.innerHTML=`<h2>ALERT LOG</h2><div id="log"></div>`;
+    $("#left").appendChild(host); log=$("#log");
+  }
+  return log;
+}
+function renderLog(entries){
+  if(!entries || !entries.length){ return; }
+  const log=ensureLog(); log.innerHTML="";
+  entries.slice().reverse().forEach(e=>{
+    const li=document.createElement("div"); li.className="li";
+    li.innerHTML=`<span class="t">··</span><span class="${e.cls==='up'?'up':e.cls==='dn'?'dn':''}">${esc(e.msg)}</span>`;
+    log.appendChild(li);
+  });
+}
+
+/* ---------- feed (the roundtable transcript) ---------- */
+function showPlaceholder(kind){
+  const body=$("#dlgbody");
+  const msg = kind==="noServe" ? t("noServe") : t("waiting");
+  const how = kind==="noServe" ? "" : `<div style="margin-top:10px">${t("waitingHow")}</div>`;
+  body.innerHTML=`<div class="placeholder">${msg}${how}</div>`;
+}
+function feedAvatar(seat){
+  return `<span class="favatar" style="border-color:${seat.color}">${seatSVG(seat)}</span>`;
+}
+function entryHTML(e){
+  if(e.kind==="inject")
+    return `<div class="sit-card"><span class="sit-tag">⚠ ${esc(t("situation"))} ${S.situation}/10</span><div class="sit-text">${esc(e.text)}</div></div>`;
+  if(e.kind==="decision")
+    return `<div class="sit-card decision"><span class="sit-tag">${esc(t("proposed"))}</span><div class="sit-text">${esc(e.text)}</div></div>`;
+  if(e.kind==="question"){
+    if(e.to==="director")
+      return `<div class="sys-line">◆ AGENT-9 → <b style="color:var(--plan)">${esc(t("directorTag"))}</b>: ${esc(e.text)}</div>`;
+    const r=seatById(e.to);
+    return `<div class="sys-line">▣ ${esc(t("dispatch"))} → <b style="color:${r.color}">${esc(seatName(r))}</b>: ${esc(e.text)}</div>`;
+  }
+  if(e.kind==="eval"){
+    const v=e.verdict==="met"?"met":e.verdict==="partial"?"partial":"gap";
+    const vlab=v==="met"?t("vMet"):v==="partial"?t("vPartial"):t("vGap");
+    return `<div class="stamp ${v}"><span class="stamp-badge">${esc(vlab)}</span><span class="stamp-text"><b>${esc(t("evaluator"))}</b> · ${esc(e.text)}</span></div>`;
+  }
+  if(e.kind==="director")
+    return `<div class="msg me"><div class="msg-head"><span class="msg-name" style="color:var(--plan)">▣ ${esc(t("directorTag"))}</span></div><div class="msg-bubble">${esc(e.text)}</div></div>`;
+  // say
+  const seat=seatById(e.seat);
+  const freq = seat.freq ? `<span class="msg-freq">📻 ${esc(seat.freq)}</span>` : "";
+  return `<div class="msg"><div class="msg-head">${feedAvatar(seat)}<span class="msg-name" style="color:${seat.color}">${esc(seatName(seat))}</span>${freq}</div><div class="msg-bubble" style="border-color:${seat.color}">${esc(e.text)}</div></div>`;
+}
+/* full re-render of the current transcript (the engine REPLACES it each round, so we
+   can't append incrementally — we rebuild, inserting a round divider before each inject) */
+function renderFeed(tr){
+  const body=$("#dlgbody"); if(!body) return;
+  if(!tr || !tr.length){ S.rendered=0; return; }
+  const th = S.lang==="th";
+  let html="";
+  for(let i=0;i<tr.length;i++){
+    const e=tr[i];
+    if(e.kind==="inject"){
+      const sev = S.severity ? ` · ${th?"ระดับ":"Lv."} ${S.severity}` : "";
+      html += `<div class="rdiv"><span>${(th?"รอบ":"ROUND")} ${S.round||S.situation||""}${sev}</span></div>`;
+    }else if(i===0 && (e.kind==="director"||e.kind==="eval")){
+      html += `<div class="rdiv prev"><span>${th?"↶ สรุปรอบก่อน":"↶ previous result"}</span></div>`;
+    }
+    html += entryHTML(e);
+  }
+  body.innerHTML = html;
+  S.rendered = tr.length;
+  body.scrollTop = body.scrollHeight;
+}
+
+/* objectives + severity */
+function renderObjectives(objs){
+  const l=$("#objlist"); if(!l) return;
+  l.innerHTML="";
+  (objs&&objs.length?objs:[]).forEach(o=>{
+    const st=o.status||"pending";
+    const icon=st==="met"?"✓":st==="partial"?"⚠":st==="unmet"?"✗":"·";
+    const d=document.createElement("div"); d.className="obj "+st;
+    d.innerHTML=`<span class="oi">${icon}</span><span class="ot"><b>${esc(o.id||"")}</b> ${esc(S.lang==="th"?(o.th||o.en||""):(o.en||o.th||""))}</span>`;
+    l.appendChild(d);
+  });
+  if(!l.children.length) l.innerHTML=`<div class="obj pending"><span class="oi">·</span><span class="ot">—</span></div>`;
+}
+function renderSeverity(sev){
+  sev=Math.max(0,Math.min(4, parseInt(sev)||0));
+  for(let i=1;i<=4;i++){ const b=$("#sev"+i); if(!b) continue;
+    const on=i<=sev; b.classList.toggle("on",on); b.classList.toggle("hi", on && sev>=3); }
+}
+
+/* ---------- apply a fresh state snapshot ---------- */
+function applyState(st){
+  // meters / phase / situation
+  S.readiness = clamp(st.readiness); S.coordination = clamp(st.coordination);
+  S.situation = Math.max(0, Math.min(10, st.situation||0));
+  S.round = st.round || st.situation || 0;
+  S.phase = st.phase || Math.max(1, Math.ceil((S.situation||1)/2));
+  renderStatus();
+  S.severity = st.severity||0; renderSeverity(S.severity);
+  S.objectives = st.objectives||[]; renderObjectives(S.objectives);
+
+  // who is speaking now → seat highlight + header + comms-network scene
+  const tr = st.transcript || [];
+  const last = tr.length ? tr[tr.length-1] : null;
+  const lastKind = last ? last.kind : null;
+  const lastVerdict = (last && last.kind==="eval") ? last.verdict : null;
+  const speaker = st.activeSeat || (last ? last.seat : "agent9");
+  // latest spoken line (skip eval/inject) for the speech bubble; latest inject for the projector slide
+  let lastText=""; for(let i=tr.length-1;i>=0;i--){ const k=tr[i].kind; if(k==="say"||k==="question"||k==="director"){ lastText=tr[i].text; break; } }
+  for(let i=tr.length-1;i>=0;i--){ if(tr[i].kind==="inject"){ S.inject=tr[i].text; break; } }
+  if(speaker && SEATS.some(s=>s.id===speaker)){ highlightSeat(speaker); setHeader(speaker, st.status==="deliberating"); markTalking(speaker); }
+  updateRoom(speaker, st.status, lastKind, lastVerdict, lastText);
+  renderProjectorSlide();
+
+  // full re-render of the current transcript (the engine replaces it each round)
+  renderFeed(tr);
+  if(!tr.length) showPlaceholder("waiting");
+
+  // log
+  renderLog(st.log);
+
+  // decision banner
+  const await_ = st.status==="awaiting_approval" && st.pendingDecision;
+  const banner=$("#decisionBanner");
+  banner.classList.toggle("show", !!await_);
+  if(await_) $("#decisionText").textContent = st.pendingDecision;
+
+  // debrief
+  if(st.status==="complete" && st.debrief && !S.over){ S.over=true; showDebrief(st.debrief); }
+  if(st.status!=="complete") S.over=false;
+}
+const clamp=v=>Math.max(0,Math.min(100, parseInt(v)||0));
+
+/* ---------- polling the engine's state file ---------- */
+async function loadState(){
+  try{
+    const res=await fetch(STATE_URL+"?_="+Date.now(), {cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const st=await res.json();
+    $("#connDot").className="live";
+    if(st.rev!==S.lastRev){ S.lastRev=st.rev; applyState(st); }
+  }catch(err){
+    $("#connDot").className="dead";
+    // file:// or no state yet → guidance placeholder (only if feed empty)
+    if(!S.rendered){
+      const isFileProto = location.protocol==="file:";
+      showPlaceholder(isFileProto?"noServe":"waiting");
+    }
+  }
+}
+function startPolling(){
+  if(S.polling) return; S.polling=true;
+  loadState(); setInterval(loadState, 1000);
+}
+
+/* ---------- debrief ---------- */
+function showDebrief(debriefText){
+  const avg=Math.round((S.readiness+S.coordination)/2);
+  const grade=avg>=85?"S":avg>=75?"A":avg>=60?"B":avg>=45?"C":avg>=30?"D":"F";
+  const col=avg>=75?"var(--recovery)":avg>=45?"var(--plan)":"var(--red)";
+  $("#grade").textContent=grade; $("#grade").style.color=col;
+  $("#dbRd").textContent=S.readiness; $("#dbCo").textContent=S.coordination;
+  $("#debriefBody").innerHTML = `<p>${esc(debriefText||"").replace(/\n/g,"</p><p>")}</p>`;
+  $("#ovDebrief").classList.add("show");
+}
+function closeDebrief(){ $("#ovDebrief").classList.remove("show"); }
+
+/* ---------- controls ---------- */
+function openDashboard(){
+  $("#ovTitle").classList.remove("show");
+  startPolling();
+}
+function confirmRestart(){
+  // re-sync the local view to the current state file from scratch
+  $("#dlgbody").innerHTML=""; S.rendered=0; S.lastRev=-1; S.over=false;
+  $("#decisionBanner").classList.remove("show");
+  const log=$("#log"); if(log) log.innerHTML="";
+  showPlaceholder("waiting");
+  if(!S.polling) startPolling();
+}
+
+/* ============================================================
+   PixiJS room scene — distinct role characters + animation.
+   Progressive enhancement: if PIXI is unavailable, renderRoom/
+   updateRoom/highlightSeat fall back to the DOM/SVG renderer.
+   ============================================================ */
+const hx = c => (typeof c==="number") ? c : parseInt(String(c).replace("#",""),16);
+/* short floor labels (full names show in the chat header when a seat speaks) */
+const SHORT = { police:"ตำรวจ", army2:"ทหาร ทภ.2", dopa:"ฝ่ายปกครอง", narenthorn:"นเรนทร 1669",
+  ar:"วิทยุสมัครเล่น", cb:"ข่าย CB", relief_a:"มูลนิธิ A", relief_b:"มูลนิธิ B", relief_c:"มูลนิธิ C",
+  nbtc_region:"กสทช.ภาค", sailom:"ศูนย์สายลม", nbtc_hq:"กสทช.กลาง", radio_local:"วิทยุท้องถิ่น",
+  swt:"สวท.", pr_prov:"ปชส.จังหวัด", telco:"telco", ddpm:"ปภ.", ndwc:"เตือนภัย",
+  health:"สธ./รพ.", local_agencies:"ท้องถิ่น/กฟภ." };
+const shortName = seat => S.lang==="th" ? (SHORT[seat.id]||seat.th) : seat.en;
+
+/* per-role pixel art in a 24×35 art grid (head ~y5-13, torso ~y15-27).
+   each role draws headgear + held prop + chest emblem so you can tell what they DO. */
+const ROLES = {
+  police:(g,R)=>{ R(7,2,10,3,0x18305f); R(6,5,12,1,0x0d1c40); R(11,2,2,2,0xf7d51d); /*shield*/ R(10,18,4,5,0xf7d51d); R(11,19,2,3,0xb8860b); R(6,25,12,1,0xffffff); },
+  army2:(g,R)=>{ R(7,2,10,4,0x4a5a32); R(6,5,12,1,0x36431f); R(8,17,3,2,0x6f7f4a); R(13,21,3,2,0x6f7f4a); R(10,23,2,1,0x6f7f4a); /*chevrons*/ R(10,18,4,1,0xe8e0c0); R(10,20,4,1,0xe8e0c0); },
+  dopa:(g,R)=>{ R(7,3,10,2,0x6a5a28); R(6,5,12,1,0xf7d51d); /*gov seal*/ R(11,19,2,2,0xf7d51d); R(10,20,4,1,0xf7d51d); },
+  narenthorn:(g,R)=>{ R(7,2,10,3,0xffffff); R(11,2,2,3,0xe7402c); /*medbag*/ R(1,19,5,5,0xffffff); R(3,20,1,3,0xe7402c); R(2,21,3,1,0xe7402c); /*cross*/ R(11,18,2,5,0xe7402c); R(9,20,6,1,0xe7402c); },
+  ar:(g,R)=>{ /*headset*/ R(6,3,12,1,0x141414); R(5,6,2,3,0x141414); R(17,6,2,3,0x141414); /*antenna whip*/ R(20,1,1,8,0x8a5cf6); R(19,1,1,1,0x8a5cf6); R(21,1,1,1,0x8a5cf6); /*AR bars*/ R(10,20,1,3,0xc9b6ff); R(12,19,1,4,0xc9b6ff); R(14,18,1,5,0xc9b6ff); },
+  cb:(g,R)=>{ R(7,3,10,2,0x2e6b3a); R(6,5,12,1,0x1f4a28); /*handheld radio*/ R(2,18,3,7,0x1a1a1a); R(3,15,1,3,0x555); R(3,18,1,1,0x3ad17a); /*node dots*/ R(11,20,1,1,0xeaffea); R(13,20,1,1,0xeaffea); R(12,22,1,1,0xeaffea); },
+  relief_a:(g,R,p)=>reliefDraw(g,R,p,0xffffff),
+  relief_b:(g,R,p)=>reliefDraw(g,R,p,0xff8a1e),
+  relief_c:(g,R,p)=>reliefDraw(g,R,p,0x9ad0ff),
+  nbtc_region:(g,R)=>{ /*gold star*/ g.poly([12,16,13.5,20,18,20,14,22.5,15.5,27,12,24,8.5,27,10,22.5,6,20,10.5,20]).fill(0xf7d51d); /*clipboard*/ R(2,18,5,7,0xcdbb88); R(3,17,3,1,0x999); },
+  sailom:(g,R)=>{ R(6,3,12,1,0x141414); R(5,6,2,3,0x141414); R(17,6,2,3,0x141414); /*signal waves*/ R(9,22,6,1,0x6fe0ff); R(10,20,4,1,0x6fe0ff); R(11,18,2,1,0x6fe0ff); },
+  nbtc_hq:(g,R)=>{ R(8,4,8,2,0x141414); /*node lattice (gold)*/ R(10,18,1,1,0xf7d51d); R(13,18,1,1,0xf7d51d); R(11,20,2,1,0xf7d51d); R(10,22,1,1,0xf7d51d); R(13,22,1,1,0xf7d51d); R(11,19,1,3,0xf7d51d); },
+  radio_local:(g,R)=>{ R(6,3,12,1,0x141414); R(5,6,2,3,0x141414); /*boom mic*/ R(4,15,1,8,0x333); R(2,14,3,3,0x111); R(3,15,1,1,0x3a8ee7); /*tower glyph*/ g.poly([12,17,15,25,9,25]).stroke({width:1,color:0x9fd0ff}); },
+  swt:(g,R)=>{ R(6,3,12,1,0x141414); R(5,6,2,3,0x141414); /*transmit tower*/ g.poly([12,16,16,26,8,26]).fill(0xe7402c); R(11,18,2,6,0x2a0c0c); R(9,21,6,1,0x2a0c0c); },
+  pr_prov:(g,R)=>{ /*megaphone*/ g.poly([1,18,1,25,7,27,7,16]).fill(0xf78c1d); R(7,19,2,3,0x8a4a08); /*sound*/ R(8,17,1,1,0xffd9a0); R(9,15,1,1,0xffd9a0); },
+  telco:(g,R)=>{ R(7,2,10,3,0xf7d51d); R(6,5,12,1,0xb89a10); /*handset*/ R(2,17,2,8,0x1a1a1a); R(2,16,3,1,0x1a1a1a); R(2,24,3,1,0x1a1a1a); /*cell bars*/ R(10,22,1,2,0x9ad0ff); R(12,21,1,3,0x9ad0ff); R(14,20,1,4,0x9ad0ff); },
+  ddpm:(g,R)=>{ R(7,3,10,2,0xc05a10); R(6,5,12,1,0x7a3808); /*clipboard*/ R(2,18,5,7,0xcdbb88); R(3,20,3,1,0x556); R(3,22,3,1,0x556); /*badge*/ R(11,19,2,2,0xffd9a0); },
+  ndwc:(g,R)=>{ /*warning triangle (blinks via ticker)*/ g.poly([12,16,17,26,7,26]).fill(0xf5a623); g.poly([12,18,15.5,25,8.5,25]).fill(0x2a1c00); R(11.5,20,1,3,0xf5a623); R(11.5,24,1,1,0xf5a623); },
+  health:(g,R)=>{ /*white coat*/ R(6,15,12,12,0xffffff); R(6,15,12,2,0xeeeeee); R(11,15,2,12,0xf0c0d0); /*red cross*/ R(11,18,2,5,0xe7402c); R(9,20,6,1,0xe7402c); /*pulse*/ R(8,24,8,1,0xe7402c,.0); },
+  local_agencies:(g,R)=>{ R(7,2,10,3,0xf7d51d); R(6,5,12,1,0xb89a10); /*lightning bolt*/ g.poly([13,16,9,22,12,22,10,27,16,20,13,20]).fill(0xfff39a); }
+};
+function reliefDraw(g,R,p,helmet){ R(7,2,10,3,helmet); R(6,5,12,1,0x000000); /*hi-vis vest stripe*/ R(8,15,2,12,0xeaff3a); R(14,15,2,12,0xeaff3a); /*white cross*/ R(11,18,2,5,0xffffff); R(9,20,6,1,0xffffff); }
+/* the player (ผอ. กสทช.) — neat suit + tie over the blue body */
+ROLES["__director"]=(g,R)=>{ R(8,15,2,6,0x2a3550); R(14,15,2,6,0x2a3550); /*lapels*/ R(11,15,2,9,0xffffff); /*shirt*/ R(11,16,1,7,0xc23b3b); /*tie*/ R(8,4,8,2,0x2a2018); };
+
+function drawCharacter(seat){
+  const g=new PIXI.Graphics();
+  const R=(x,y,w,h,c,a)=>{ g.rect(x,y,w,h).fill({color:hx(c),alpha:(a==null?1:a)}); };
+  const body=hx(seat.color), skin=0xe8b88a, dark=0x0b0c1a, white=0xffffff, steel=0x2a2f45, hair=0x2e2114;
+  g.ellipse(12,33.5,9,2.4).fill({color:0x000000,alpha:.30});      // shadow
+  R(8,27,3,5,steel); R(13,27,3,5,steel);                          // legs
+  R(6,15,12,12,body); R(6,15,12,2,white,.18);                     // torso + highlight
+  R(3,16,3,8,body); R(18,16,3,8,body); R(3,23,3,2,skin); R(18,23,3,2,skin); // arms+hands
+  R(10,13,4,2,skin); R(8,5,8,8,skin);                             // neck + head
+  R(8,4,8,2,hair); R(8,5,1,2,hair); R(15,5,1,2,hair);             // default hair (often overdrawn by hat)
+  R(10,8,1,1,dark); R(13,8,1,1,dark);                             // eyes
+  const draw=ROLES[seat.id]; if(draw) draw(g,R,{body,skin,dark,white,steel});
+  return g;
+}
+/* central กอปภ.จังหวัด command post */
+function drawHub(){
+  const g=new PIXI.Graphics();
+  const R=(x,y,w,h,c,a)=>{ g.rect(x,y,w,h).fill({color:hx(c),alpha:(a==null?1:a)}); };
+  g.ellipse(14,30,13,4).fill({color:0x000000,alpha:.32});
+  R(8,2,1,6,0x9aa0c8); R(9,2,3,1,0xf7d51d);                       // mast + beacon
+  R(4,8,20,18,0x3a3d63); R(4,8,20,2,0x4a4e78);                    // post body
+  R(7,12,4,3,0x3ad17a); R(13,12,4,3,0x3ad17a); R(7,17,10,2,0x12203a); // panels + screen
+  R(11,21,6,5,0x0b0c1a); R(2,26,24,3,0x23263d);                   // door + base
+  return g;
+}
+
+const PixiRoom = {
+  ok:false, app:null, world:null, spot:null, hub:null, ring:null, actor:null, glow:null,
+  tex:new Map(), seatSprites:{}, clusters:{}, _seatNet:{},
+  labelEls:{}, netEls:{}, hubLabel:null,
+  W:2, H:2, cs:1.3, activeId:null,
+  walk:null, player:null, playerCont:null, playerLabel:null, glow2:null,
+  async init(){
+    if(window.__PIXI_FAILED || !window.PIXI) return;
+    try{
+      PIXI.TextureStyle.defaultOptions.scaleMode="nearest";
+      const host=$("#floorArea"); if(!host) return;
+      const r=host.getBoundingClientRect();
+      this.W=Math.max(2,r.width|0); this.H=Math.max(2,r.height|0);
+      const app=new PIXI.Application();
+      await app.init({width:this.W,height:this.H,backgroundAlpha:0,antialias:false,
+        resolution:window.devicePixelRatio||1,autoDensity:true,roundPixels:true,preference:"webgl"});
+      host.appendChild(app.canvas);
+      let lay=$("#roomLabels"); if(!lay){ lay=document.createElement("div"); lay.id="roomLabels"; host.appendChild(lay); }
+      this.app=app; this.world=new PIXI.Container(); app.stage.addChild(this.world);
+      this.spot=new PIXI.Graphics(); this.spot.visible=false; this.world.addChild(this.spot);
+      this.ring=new PIXI.Graphics(); this.ring.visible=false; this.world.addChild(this.ring);
+      this.glow=new PIXI.ColorMatrixFilter();
+      this.ok=true;
+      app.ticker.add(()=>this.tick());
+      const ro=new ResizeObserver(()=>this.layout()); ro.observe($("#room"));
+    }catch(e){ console.warn("PixiRoom init failed → DOM fallback", e); this.ok=false; }
+  },
+  texFor(seat){
+    const key = seat.id==="__hub" ? "__hub" : (seat.id||seat.icon);
+    if(this.tex.has(key)) return this.tex.get(key);
+    const g = seat.id==="__hub" ? drawHub() : drawCharacter(seat);
+    const tex=this.app.renderer.generateTexture({target:g, resolution:1});
+    tex.source.scaleMode="nearest"; g.destroy();
+    this.tex.set(key,tex); return tex;
+  },
+  build(){
+    if(!this.ok) return;
+    const lay=$("#roomLabels"); if(lay) lay.innerHTML="";
+    this.world.removeChildren(); this.seatSprites={}; this.clusters={}; this.labelEls={}; this.netEls={};
+    this.world.addChild(this.spot); this.world.addChild(this.ring);
+    this.player=null; this.playerLabel=null; this.playerCont=null;
+    const HEAD="command", SX=48, TH=30, FH=46;   // seat spacing, table height, ~sprite display height
+    NET_ORDER.forEach(nk=>{
+      const seats=SEATS.filter(s=>!s.facilitator && s.net===nk); if(!seats.length) return;
+      const meta=NETS[nk], isHead=(nk===HEAD);
+      const cont=new PIXI.Container(); this.world.addChild(cont); this.clusters[nk]=cont;
+      const n=seats.length;
+      const topN = isHead ? n : Math.ceil(n/2);      // head table: all members behind, player in front
+      const botN = isHead ? 0 : Math.floor(n/2);
+      const cols = Math.max(topN, botN, 1);
+      const sx = isHead ? 62 : SX;                   // wider head table so its long labels don't crowd
+      const tableW = cols*sx + 20;
+      // conference table rectangle (added AFTER top sprites so it hides their feet = seated look)
+      const table=new PIXI.Graphics();
+      table.roundRect(-tableW/2,-TH/2,tableW,TH,6).fill({color:0x171a2e,alpha:.96})
+           .stroke({width:isHead?3:2,color:hx(meta.color),alpha:isHead?1:.85});
+      const place=(seat,i,row,count)=>{
+        const x=(i-(count-1)/2)*sx, y = row==="top" ? (-TH/2+9) : (TH/2+20);
+        const sp=new PIXI.Sprite(this.texFor(seat)); sp.anchor.set(0.5,1); sp.scale.set(this.cs);
+        sp.x=x; sp.y=y; sp._by=y; sp._ph=i*1.7;
+        sp.eventMode="static"; sp.cursor="pointer"; sp.on("pointertap",()=>selectSeat(seat.id));
+        this.seatSprites[seat.id]=sp; this._seatNet[seat.id]=nk;
+        const el=document.createElement("div"); el.className="rl"; el.style.color=seat.color;
+        el.innerHTML=`${esc(shortName(seat))}${seat.freq?`<span class="rf">📻 ${esc(seat.freq)}</span>`:""}`;
+        if(lay) lay.appendChild(el);
+        this.labelEls[seat.id]={el, x, y: row==="top" ? (y-FH-6) : (y+4)};
+        return sp;
+      };
+      const tops=[], bots=[];
+      seats.forEach((seat,i)=>{ (isHead || tops.length<topN ? tops : bots).push(seat); });
+      tops.forEach((seat,i)=>cont.addChild(place(seat,i,"top",topN)));   // behind table
+      cont.addChild(table);
+      bots.forEach((seat,i)=>cont.addChild(place(seat,i,"bot",botN)));   // in front
+      // net label centered ON the table
+      const nl=document.createElement("div"); nl.className="nl"; nl.style.borderColor=meta.color; nl.style.color=meta.color;
+      nl.textContent=(S.lang==="th"?meta.th:meta.en)+(meta.freq?` · ${meta.freq}`:"");
+      if(lay) lay.appendChild(nl); this.netEls[nk]={el:nl};
+      // player (ผอ.) seated at the head of the central table, facing the hall
+      if(isHead){
+        this.glow2=this.glow2||new PIXI.ColorMatrixFilter();
+        const ps=new PIXI.Sprite(this.texFor({id:"__director",color:"#4a6fa5"}));
+        ps.anchor.set(0.5,1); ps.scale.set(this.cs*1.3); ps.filters=[this.glow2];
+        ps.x=0; ps.y=TH/2+28+FH;       // in front of the table, centered = the head/chair
+        cont.addChild(ps); this.player=ps; this.playerCont=cont;
+        const pl=document.createElement("div"); pl.className="nl player";
+        pl.textContent = S.lang==="th" ? "▸ ผอ.กสทช. (คุณ)" : "▸ NBTC Director (YOU)";
+        if(lay) lay.appendChild(pl); this.playerLabel=pl;
+      }
+    });
+    this.layout();
+  },
+  layout(){
+    if(!this.ok || !this.app) return;
+    const host=$("#floorArea"); if(!host) return;
+    const r=host.getBoundingClientRect(); this.W=Math.max(2,r.width|0); this.H=Math.max(2,r.height|0);
+    this.app.renderer.resize(this.W,this.H);
+    const px=(p)=>[p[0]/100*this.W, p[1]/100*this.H];
+    NET_ORDER.forEach(nk=>{
+      const cont=this.clusters[nk]; if(!cont) return;
+      const [cx,cy]=px(TABLEPOS[nk]||[50,50]); cont.x=cx; cont.y=cy;
+      const ne=this.netEls[nk]; if(ne){ ne.el.style.left=cx+"px"; ne.el.style.top=cy+"px"; }   // label ON the table
+    });
+    for(const id in this.labelEls){ const L=this.labelEls[id], cont=this.clusters[this._seatNet[id]]; if(!cont) continue;
+      L.el.style.left=(cont.x+L.x)+"px"; L.el.style.top=(cont.y+L.y)+"px"; }
+    if(this.player && this.playerCont && this.playerLabel){
+      this.playerLabel.style.left=(this.playerCont.x)+"px";
+      this.playerLabel.style.top=(this.playerCont.y + this.player.y - this.player.height - 6)+"px";
+    }
+    this.spot.clear(); this.spot.ellipse(0,0,46,20).fill({color:0xffe08a,alpha:.16}); this.spot.x=0.5*this.W; this.spot.y=0.24*this.H+16;
+  },
+  update(seat, lastKind, verdict){
+    if(!this.ok) return;
+    for(const id in this.seatSprites){ const sp=this.seatSprites[id]; sp.tint=0xffffff; sp.alpha=1; }
+    this.activeId=null; this.spot.visible=false;
+    if(this.actor){ this.actor.visible=false; this.actor.filters=[]; }
+    $("#facilitator").classList.remove("active");
+    if(!seat) return;
+    if(seat.facilitator){ $("#facilitator").classList.add("active"); return; }
+    const sp=this.seatSprites[seat.id]; if(!sp) return;
+    this.activeId=seat.id; sp.alpha=.30;
+    if(lastKind==="eval" && verdict){ sp.tint = verdict==="met"?0x7cff9b : verdict==="partial"?0xffb347 : 0xff5050; }
+    // actor walks seat → podium
+    const cont=this.clusters[this._seatNet[seat.id]];
+    if(!this.actor){ this.actor=new PIXI.Sprite(); this.actor.anchor.set(0.5,1); this.world.addChild(this.actor); }
+    this.actor.texture=this.texFor(seat); this.actor.scale.set(this.cs*1.18); this.actor.visible=true; this.actor.filters=[this.glow];
+    this.walk={ fx:cont.x+sp.x, fy:cont.y+sp.y, tx:0.5*this.W, ty:0.24*this.H, t0:this.app.ticker.lastTime, dur:900 };
+    this.actor.x=this.walk.fx; this.actor.y=this.walk.fy;
+    this.spot.visible=true;
+  },
+  highlight(id){
+    if(!this.ok) return; const sp=this.seatSprites[id], cont=this.clusters[this._seatNet[id]];
+    if(!sp||!cont){ this.ring.visible=false; return; }
+    const w=42, h=54; this.ring.clear();
+    this.ring.roundRect(-w/2,-h,w,h,5).stroke({width:2,color:0xf7d51d,alpha:.9});
+    this.ring.x=cont.x+sp.x; this.ring.y=cont.y+sp.y+2; this.ring.visible=true;
+  },
+  tick(){
+    if(!this.ok) return; const now=this.app.ticker.lastTime;
+    for(const id in this.seatSprites){ const sp=this.seatSprites[id]; if(id===this.activeId) continue;
+      sp.y = sp._by + Math.sin(now/430 + sp._ph)*1.6; }
+    const nd=this.seatSprites["ndwc"]; if(nd && nd.alpha>=1){ nd.tint = (Math.sin(now/180)>0)?0xfff0b0:0xffffff; }
+    if(this.actor && this.actor.visible && this.walk){
+      const k=Math.min(1,(now-this.walk.t0)/this.walk.dur);
+      this.actor.x=this.walk.fx+(this.walk.tx-this.walk.fx)*k;
+      this.actor.y=this.walk.fy+(this.walk.ty-this.walk.fy)*k;
+      this.actor.rotation = k<1 ? Math.sin(now/70)*0.08 : 0;
+      if(this.glow) this.glow.brightness(1+0.28*(0.5+0.5*Math.sin(now/240)), false);
+    }
+    if(this.spot.visible){ const s=1+Math.sin(now/300)*0.08; this.spot.scale.set(s, s); }
+    if(this.player && this.glow2){ this.glow2.brightness(1+0.16*(0.5+0.5*Math.sin(now/520)), false); }
+  }
+};
+
+/* ---------- boot ---------- */
+(async function init(){
+  initSprites();
+  const savedLang=localStorage.getItem(LANG_LS)||"th";
+  await PixiRoom.init();
+  setLang(savedLang);
+  renderStatus(); renderRoom();
+  renderSeverity(0); renderObjectives([]);
+  setHeader("agent9", false);
+  updateRoom("agent9","idle",null,null,"");   // idle: no speaker, walkie down
+  showPlaceholder("waiting");
+})();
+</script>
+</body>
+</html>
