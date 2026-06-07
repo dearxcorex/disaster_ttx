@@ -68,8 +68,15 @@ textarea{
 .chip.placed{opacity:.35}
 .chip .nm{font-size:12px; line-height:1.15; font-weight:700}
 .chip .fq{font-size:10px; color:var(--ink2)}
-.chip .txt{min-width:0}
+.chip .txt{flex:1; min-width:0}
 .chip .txt .nm{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.chip .acts{display:flex; gap:3px; flex:none}
+.chip .ed,.chip .rm{cursor:pointer; font-size:12px; padding:0 2px; opacity:.8}
+.chip .ed{color:var(--ink2)} .chip .rm{color:var(--danger)}
+.chip .ed:hover,.chip .rm:hover{opacity:1}
+.rosterbar{display:flex; gap:6px; margin-bottom:10px}
+.flbl{font-size:11px; color:var(--ink2); display:block; margin-bottom:3px}
+.fld{width:100%; margin-bottom:8px}
 
 /* ---- room ---- */
 #roomwrap{position:relative; min-width:880px; min-height:560px; padding:14px;}
@@ -105,6 +112,8 @@ textarea{
 }
 .tok .nm{font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .tok .x{font-size:10px; color:var(--danger); cursor:pointer; padding:0 1px}
+.tok.liaison-tok{border-color:var(--nbtc); background:#251f06; cursor:default}
+.tok.liaison-tok .nm{color:var(--nbtc)}
 body.chainmode .tok{pointer-events:none}
 body.chainmode .cell[data-drop="1"]{cursor:crosshair}
 body.chainmode .cell[data-drop="1"]:hover{outline:3px solid var(--bcast); outline-offset:2px}
@@ -147,6 +156,7 @@ kbd{font-family:"Press Start 2P",monospace; font-size:9px; background:#000; bord
   <span class="sp"></span>
   <button id="btnPlace" class="on">🪑 จัดโต๊ะ</button>
   <button id="btnChain">🔗 ห่วงโซ่</button>
+  <button id="btnLiaison" title="แสดง ● ผู้ประสานคลื่น กสทช. ทุกโต๊ะ">● กสทช.ทุกโต๊ะ</button>
   <span class="sp"></span>
   <button id="btnExport">⬇ Export</button>
   <button id="btnImport">⬆ Import</button>
@@ -193,8 +203,8 @@ const NETS = {
 };
 const NET_ORDER = ["nbtc","command","gov","bcast","found","ar","cb"];
 
-/* ---------- roster (from event-rpg SEATS) ---------- */
-const SEATS = [
+/* ---------- default roster seed (from event-rpg SEATS) ---------- */
+const DEFAULT_SEATS = [
   {id:"police",        net:"gov",     freq:"161.200",                 th:"ตำรวจภูธรจังหวัด"},
   {id:"army2",         net:"gov",     freq:"161.200",                 th:"ทหาร (ทภ.2 / มทบ.21)"},
   {id:"dopa",          net:"gov",     freq:"161.200",                 th:"ฝ่ายปกครอง"},
@@ -216,8 +226,8 @@ const SEATS = [
   {id:"health",        net:"command", freq:"161.200",                 th:"สสจ. / รพ.มหาราช"},
   {id:"local_agencies",net:"command", freq:"161.200",                 th:"ท้องถิ่น / กฟภ. / รพ."}
 ];
-const seatById = id => SEATS.find(s=>s.id===id);
-const netColor = s => NETS[s.net].color;
+const seatById = id => ROSTER.find(s=>s.id===id);
+const netColor = s => (NETS[s.net]||NETS.command).color;
 
 /* ---------- room tables (fixed slots, from korat-ttx-room-layout.docx) ---------- */
 /* type: screen|control|table|eoc|eval ; drop=true means it accepts agencies */
@@ -275,6 +285,18 @@ let STORE = load();
 let MODE = "place";          // place | chain
 let selTable = null;         // selected table id (place mode)
 let chainSel = null;         // first selected seat id (chain mode)
+let editingSeat = null;      // roster agency id being edited (or null)
+let showLiaison = localStorage.getItem("ttx_planner_liaison") !== "0"; // ● กสทช. at every table
+
+/* ---------- roster store (global, separate key — NOT included in Export) ---------- */
+const ROSTER_KEY = "ttx_planner_roster_v1";
+function loadRoster(){
+  try{ const raw = localStorage.getItem(ROSTER_KEY);
+    if(raw){ const a = JSON.parse(raw); if(Array.isArray(a) && a.length) return a; } }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_SEATS));
+}
+function saveRoster(){ localStorage.setItem(ROSTER_KEY, JSON.stringify(ROSTER)); }
+let ROSTER = loadRoster();
 
 function load(){
   try{
@@ -307,6 +329,38 @@ function removeSeat(seatId){
   save(); render();   // chain is table-level, so it stays valid
 }
 
+/* ---------- roster CRUD (global; affects every scenario) ---------- */
+function addAgency(){
+  const s = {id:uid("seat"), net:"command", freq:"", th:"หน่วยงานใหม่"};
+  ROSTER.push(s); saveRoster(); editingSeat = s.id; render();
+}
+function removeAgency(id){
+  const s = seatById(id); if(!s) return;
+  let count = 0;
+  STORE.scenarios.forEach(sc=>{ for(const tid in sc.placements){ if((sc.placements[tid]||[]).includes(id)){ count++; break; } } });
+  const msg = count>0
+    ? `ลบ "${s.th}" ?\nหน่วยงานนี้ถูกวางอยู่ใน ${count} ฉาก — จะถูกเอาออกจากทุกโต๊ะด้วย`
+    : `ลบ "${s.th}" ?`;
+  if(!confirm(msg)) return;
+  ROSTER = ROSTER.filter(x=>x.id!==id); saveRoster();
+  STORE.scenarios.forEach(sc=>{ for(const tid in sc.placements){ sc.placements[tid] = (sc.placements[tid]||[]).filter(x=>x!==id); } });
+  save();
+  if(editingSeat===id) editingSeat = null;
+  render();
+}
+function saveSeatEdit(id, patch){
+  const s = seatById(id); if(!s) return;
+  s.th = patch.th; s.freq = patch.freq; s.net = patch.net;
+  saveRoster(); editingSeat = null; render();
+}
+function resetRoster(){
+  if(!confirm("คืนค่ารายชื่อหน่วยงานเป็นค่าเริ่มต้น (20 หน่วยงาน)?\nหน่วยงานที่เพิ่ม/แก้ไขเองจะหายไป")) return;
+  ROSTER = JSON.parse(JSON.stringify(DEFAULT_SEATS)); saveRoster();
+  const ids = new Set(ROSTER.map(s=>s.id));   // drop placements pointing at removed custom agencies
+  STORE.scenarios.forEach(sc=>{ for(const tid in sc.placements){ sc.placements[tid] = (sc.placements[tid]||[]).filter(x=>ids.has(x)); } });
+  save(); editingSeat = null; render();
+}
+
 /* chain helpers (table-level) */
 const normF = f => (""+(f||"")).replace(/\s/g,"").toLowerCase();
 function crossBand(a,b){ return normF(a.freq) !== normF(b.freq); }
@@ -331,16 +385,23 @@ function renderScenarioBar(){
 
 function renderPalette(){
   const wrap = document.getElementById("paletteList");
-  let h = "";
+  let h = `<div class="rosterbar">
+    <button id="btnAddSeat" title="เพิ่มหน่วยงานใหม่">+ เพิ่มหน่วยงาน</button>
+    <button id="btnResetRoster" title="คืนค่ารายชื่อเริ่มต้น">↺</button>
+  </div>`;
   for(const net of NET_ORDER){
-    const seats = SEATS.filter(s=>s.net===net);
+    const seats = ROSTER.filter(s=>s.net===net);
     if(!seats.length) continue;
     h += `<div class="netgrp"><div class="netlabel"><span class="dot" style="background:${NETS[net].color}"></span>${esc(NETS[net].th)}</div>`;
     for(const s of seats){
       const placed = !!seatTable(s.id);
       h += `<div class="chip ${placed?"placed":""}" draggable="true" data-seat="${s.id}" title="${placed?"วางแล้ว — ลากไปโต๊ะอื่นเพื่อย้าย":"ลากลงโต๊ะ"}">
         <span class="dot" style="background:${netColor(s)}"></span>
-        <span class="txt"><div class="nm">${esc(s.th)}</div><div class="fq">${esc(s.freq)}</div></span>
+        <span class="txt"><div class="nm">${esc(s.th)}</div><div class="fq">${esc(s.freq||"—")}</div></span>
+        <span class="acts">
+          <span class="ed" data-ed="${s.id}" title="แก้ไข" draggable="false">✎</span>
+          <span class="rm" data-rm="${s.id}" title="ลบหน่วยงาน" draggable="false">✕</span>
+        </span>
       </div>`;
     }
     h += `</div>`;
@@ -349,6 +410,14 @@ function renderPalette(){
   wrap.querySelectorAll(".chip").forEach(el=>{
     el.addEventListener("dragstart",e=>{ e.dataTransfer.setData("text/seat", el.dataset.seat); });
   });
+  wrap.querySelectorAll(".ed").forEach(el=>{
+    el.addEventListener("click",e=>{ e.stopPropagation(); editingSeat = el.dataset.ed; render(); });
+  });
+  wrap.querySelectorAll(".rm").forEach(el=>{
+    el.addEventListener("click",e=>{ e.stopPropagation(); removeAgency(el.dataset.rm); });
+  });
+  document.getElementById("btnAddSeat")?.addEventListener("click", addAgency);
+  document.getElementById("btnResetRoster")?.addEventListener("click", resetRoster);
 }
 
 function renderRoom(){
@@ -366,7 +435,10 @@ function renderRoom(){
     if(isNode){
       if(tb.freq) inner += `<span class="freqtag">📻 ${esc(tb.freq)}</span>`;
       const seats = (pl[tb.id]||[]);
-      inner += `<div class="tokens">` + seats.map(id=>{
+      const liaison = showLiaison
+        ? `<span class="tok liaison-tok" title="ผู้ประสานคลื่น กสทช. ประจำโต๊ะ + Spectrum Analyzer"><span class="dot" style="background:var(--nbtc)"></span><span class="nm">● กสทช.</span></span>`
+        : "";
+      inner += `<div class="tokens">` + liaison + seats.map(id=>{
         const s = seatById(id); if(!s) return "";
         return `<span class="tok" draggable="true" data-seat="${id}" title="${esc(s.th)} · ${esc(s.freq)}">
           <span class="dot" style="background:${netColor(s)}"></span>
@@ -469,8 +541,42 @@ function renderChains(){
 }
 
 /* ---------- inspector ---------- */
+function seatEditor(){
+  const s = seatById(editingSeat);
+  if(!s){ editingSeat = null; return ""; }
+  const opts = NET_ORDER.map(n=>`<option value="${n}" ${n===s.net?"selected":""}>${esc(NETS[n].th)}</option>`).join("");
+  const placedHere = !!seatTable(s.id);
+  return `<div class="box"><h3>✎ แก้ไขหน่วยงาน</h3>
+    <label class="flbl">ชื่อหน่วยงาน</label>
+    <input type="text" id="edName" class="fld" value="${esc(s.th)}">
+    <label class="flbl">คลื่น / freq</label>
+    <input type="text" id="edFreq" class="fld" value="${esc(s.freq)}" placeholder="เช่น 161.200">
+    <label class="flbl">กลุ่ม / net (กำหนดสี + กลุ่มใน palette)</label>
+    <select id="edNet" class="fld">${opts}</select>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px">
+      <button id="edSave">💾 บันทึก</button>
+      <button id="edCancel">ยกเลิก</button>
+      <button id="edDel" style="margin-left:auto; border-color:var(--danger); color:var(--danger)">🗑 ลบ</button>
+    </div>
+    ${placedHere?`<div class="hint" style="margin-top:8px">ℹ️ หน่วยงานนี้กำลังวางอยู่บนโต๊ะในฉากนี้ — เปลี่ยนชื่อ/คลื่นจะอัปเดตทุกที่</div>`:""}
+  </div>`;
+}
+function bindSeatEditor(){
+  const id = editingSeat;
+  document.getElementById("edSave")?.addEventListener("click",()=>{
+    saveSeatEdit(id,{
+      th:(document.getElementById("edName").value||"").trim() || "(ไม่มีชื่อ)",
+      freq:(document.getElementById("edFreq").value||"").trim(),
+      net:document.getElementById("edNet").value
+    });
+  });
+  document.getElementById("edCancel")?.addEventListener("click",()=>{ editingSeat = null; render(); });
+  document.getElementById("edDel")?.addEventListener("click",()=> removeAgency(id));
+}
+
 function renderInspector(){
   const box = document.getElementById("inspectBody");
+  if(editingSeat){ box.innerHTML = seatEditor(); bindSeatEditor(); return; }
   if(MODE==="chain"){
     box.innerHTML = chainInspector();
     bindHopDelete();
@@ -489,6 +595,7 @@ function renderInspector(){
       • ลากโทเค็นข้ามโต๊ะเพื่อย้าย<br>
       • กด ✕ บนโทเค็นเพื่อเอาออก<br>
       • คลิกที่โต๊ะ (พื้นที่ว่าง) เพื่อพิมพ์โน้ต<br>
+      • ในรายชื่อซ้าย กด <b>✎</b> แก้ชื่อ/คลื่น · <b>✕</b> ลบ · <b>+ เพิ่มหน่วยงาน</b><br>
       • สลับไปโหมด <kbd>ห่วงโซ่</kbd> แล้วคลิกโต๊ะ→โต๊ะ เพื่อต่อเส้นรีเลย์
     </div></div>`;
   }
@@ -549,7 +656,7 @@ function esc(s){return (s==null?"":""+s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":
 /* =========================================================================
    TOP-BAR EVENTS
    ========================================================================= */
-document.getElementById("scenSel").addEventListener("change",e=>{ STORE.activeId=e.target.value; selTable=null; chainSel=null; save(); render(); });
+document.getElementById("scenSel").addEventListener("change",e=>{ STORE.activeId=e.target.value; selTable=null; chainSel=null; editingSeat=null; save(); render(); });
 document.getElementById("btnNew").addEventListener("click",()=>{
   const name = prompt("ชื่อฉากใหม่:", "ฉากใหม่"); if(name===null) return;
   const sc = {id:uid("sc"), name:name||"ฉากใหม่", placements:{}, notes:{}, chain:[]};
@@ -571,7 +678,7 @@ document.getElementById("btnDel").addEventListener("click",()=>{
 });
 
 function setMode(m){
-  MODE=m; chainSel=null; selTable=null;
+  MODE=m; chainSel=null; selTable=null; editingSeat=null;
   document.body.classList.toggle("chainmode", m==="chain");
   document.getElementById("btnPlace").classList.toggle("on", m==="place");
   document.getElementById("btnChain").classList.toggle("on", m==="chain");
@@ -579,6 +686,15 @@ function setMode(m){
 }
 document.getElementById("btnPlace").addEventListener("click",()=>setMode("place"));
 document.getElementById("btnChain").addEventListener("click",()=>setMode("chain"));
+
+const btnLiaison = document.getElementById("btnLiaison");
+btnLiaison.classList.toggle("on", showLiaison);
+btnLiaison.addEventListener("click",()=>{
+  showLiaison = !showLiaison;
+  localStorage.setItem("ttx_planner_liaison", showLiaison ? "1" : "0");
+  btnLiaison.classList.toggle("on", showLiaison);
+  renderRoom(); requestAnimationFrame(renderChains);
+});
 
 document.getElementById("btnExport").addEventListener("click",()=>{
   const blob = new Blob([JSON.stringify(STORE,null,2)], {type:"application/json"});
