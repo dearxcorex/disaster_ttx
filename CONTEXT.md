@@ -56,17 +56,32 @@ set in นครราชสีมา (Korat).
 - **Warning decision** — *what to warn and when* — originates with **NDWC / ปภ.** (incident
   command side).
 - **Warning delivery** — *pushing it to the public* via **CBS** (mobile, telco-executed),
-  **EWS-over-TV** (กสทช. digital-TV network), and **SMS** — owned by **กสทช.**
+  **EWS-over-TV** (กสทช. digital-TV network), **บังคับ Re-broadcast** (radio, see below), and
+  **SMS** — owned by **กสทช.**
+- **บังคับ Re-broadcast / เชื่อมสัญญาณ** — the **radio** delivery channel and the analog of EWS-over-TV:
+  in a crisis every licensed station drops its own programming and **relays a single signal**. The
+  ownership splits three ways — **ปภ. (กอ.ปภ.จ.)** authors the message and is the **Sender**;
+  **สวท.จังหวัด (relay origin / สถานีต้นทาง)** is the signal source all stations link to; **กสทช.** is the
+  broadcast regulator that **mandates** the forced relay (compels every licensee) + deconflicts/grants
+  temporary spectrum + checks compliance. กสทช. is *not* the message owner — same shape as CBS, only the
+  channel differs (CBS = mobile, telco is the "pipe"; radio = สวท. origin + กสทช. compels). Drives
+  `scenarios/korat-flood-radio-onemessage-sop.md`.
+- **One Message (วิทยุกระจายเสียง)** — the single authoritative **7-field broadcast script** ปภ. issues for
+  radio: ① date/time ② hazard+level ③ broadcast text (always wrapped "นี่คือการฝึกซ้อม…" in a drill)
+  ④ area + stations ⑤ repeat count ⑥ Sender ⑦ coordinator+phone. The radio counterpart of a CBS/EWS
+  inject; authored once per escalation step (เฝ้าระวัง → วิกฤต/บังคับ Re-broadcast → ยกเลิก).
 - This split is the real-world "ไร้เจ้าภาพ" (no-owner) gap that stalled Thai CBS for ~3 years; the
   drill deliberately exercises the ปภ.↔กสทช. handoff. The two **drill heads** map onto it:
   ปภ. = warning decision/incident command; ผอ. กสทช. = warning delivery/comms & spectrum.
 
-- **กสทช. liaison / ผู้แทน กสทช. ใน ศบก.จังหวัด** — the *integration mechanism* that puts กสทช. in
+- **กสทช. liaison / ผู้แทน กสทช. ใน ศบก.จังหวัด** (a.k.a. **ผู้ประสานคลื่น กสทช.** — same role, the term
+  the scenario docs use at table level) — the *integration mechanism* that puts กสทช. in
   the room: a กสทช.ภาค/เขต representative seated in the **provincial ศบก.** from the moment it is
   stood up (not summoned later when lines fail), bringing the **ผังข่ายสื่อสาร** + emergency
-  frequencies and owning the warning-delivery handoff. The real-world doctrine answer to "how does
-  กสทช. become *involved when a real situation happens*", documented per-situation in
-  `scenarios/korat-flood-ttx-nbtc-situation.md`.
+  frequencies and owning the warning-delivery handoff. In the live run-of-show this scales to **one
+  ผู้ประสานคลื่น per net table** (เคลียร์–กันชน–จัดสรร คลื่นของข่ายนั้นกับฮับ). The real-world doctrine answer
+  to "how does กสทช. become *involved when a real situation happens*", applied in
+  `scenarios/korat-flood-2553-live-ttx-runofshow.md` (§2.2).
 
 ## Key terms
 
@@ -118,8 +133,15 @@ Grounded in **ประกาศ กสทช. เรื่อง หลัก�
   814–824/859–869 MHz (FDD), run via a **Central Control Center**, supporting **Dynamic priority
   access** (the network can rank users so emergency traffic pre-empts). This is the real mechanism
   behind "load management / keep emergency lines clear / prioritize the critical link".
+- **CBC (Cell Broadcast Centre)** — the **telco-side** system that *distributes* a CBS message out to the
+  cell towers. The "pipe": it executes, it does not decide or own the message. Pairs with **CBE** (the
+  ปภ.-side entity that composes and *sends* CBS). So the CBS chain is **ปภ./CBE → telco/CBC → handsets**;
+  กสทช. is not in it (it funds + keeps the network alive).
+- **COW (Cell on Wheels)** — a **mobile base-station vehicle** rolled in to restore mobile coverage where
+  towers are flooded/powerless. One of กสทช./telco's network-resilience levers (with roaming + backup
+  power) that keeps the network CBS rides on from going dark.
 - **เขตคุมคลื่นชั่วคราว (รอบจุดปฏิบัติการ)** — an *operational* radio-silence/clearing measure around a
-  rescue site (e.g. so USAR can hear trapped victims), enacted via PPDR shared-use coordination +
+  rescue site (e.g. so **USAR / Urban Search and Rescue** teams can hear trapped victims), enacted via PPDR shared-use coordination +
   Dynamic priority access. **NOT** the same as the regulatory Radio Quiet Zone below — earlier drafts
   wrongly called this "Quiet Zone".
 - **Radio Quiet Zone (RQZ)** — a **permanent radio-astronomy protection zone** under the 2568 ประกาศ,

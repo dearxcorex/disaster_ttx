@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TTX Room Planner — ผังโต๊ะ + ห่วงโซ่คลื่น</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0f1a; --panel:#161a2c; --panel2:#1f2540; --line:#39406a;
+  --ink:#e8e9f5; --ink2:#9aa3c8; --accent:#3ad17a; --warn:#f5a623; --danger:#e7402c;
+  --gov:#3a6ea5; --ar:#8a5cf6; --cb:#3ad17a; --found:#e85d9a; --nbtc:#f7d51d; --bcast:#3a8ee7; --command:#f78c1d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Sarabun",system-ui,sans-serif; font-size:14px;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.pix{font-family:"Press Start 2P",monospace}
+button{
+  font-family:"Press Start 2P",monospace; font-size:9px; cursor:pointer;
+  background:var(--panel2); color:var(--ink); border:2px solid var(--line);
+  padding:7px 9px; border-radius:0; box-shadow:2px 2px 0 #000;
+}
+button:hover{background:#2a3157}
+button:active{transform:translate(1px,1px); box-shadow:1px 1px 0 #000}
+button.on{background:var(--accent); color:#06210f; border-color:#06210f}
+select,input[type=text]{
+  font-family:"Sarabun",sans-serif; font-size:13px; background:var(--panel2);
+  color:var(--ink); border:2px solid var(--line); padding:5px 7px; border-radius:0;
+}
+textarea{
+  width:100%; min-height:120px; resize:vertical; background:var(--panel2);
+  color:var(--ink); border:2px solid var(--line); padding:8px; border-radius:0;
+  font-family:"Sarabun",sans-serif; font-size:13px;
+}
+
+/* ---- top bar ---- */
+#bar{
+  display:flex; align-items:center; gap:8px; padding:8px 12px; flex-wrap:wrap;
+  background:var(--panel); border-bottom:3px solid #000;
+}
+#bar h1{font-size:11px; margin:0 8px 0 0; color:var(--accent)}
+#bar .sp{flex:1}
+.badge{font-size:11px; color:var(--ink2)}
+
+/* ---- main 3-col ---- */
+#main{flex:1; display:flex; min-height:0}
+.col{display:flex; flex-direction:column; min-height:0}
+#palette{width:230px; border-right:3px solid #000; background:var(--panel)}
+#stage{flex:1; background:var(--bg); position:relative; overflow:auto}
+#inspect{width:300px; border-left:3px solid #000; background:var(--panel)}
+.col h2{font-size:9px; padding:9px 11px; margin:0; color:var(--ink2);
+  border-bottom:2px solid var(--line); letter-spacing:.5px; background:var(--panel2)}
+.scroll{overflow:auto; padding:10px; flex:1}
+
+/* ---- palette ---- */
+.netgrp{margin-bottom:10px}
+.netgrp .netlabel{font-size:11px; font-weight:700; padding:3px 0; display:flex; align-items:center; gap:6px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #000;flex:none}
+.chip{
+  display:flex; align-items:center; gap:7px; padding:5px 6px; margin:3px 0;
+  background:var(--panel2); border:2px solid var(--line); cursor:grab; border-radius:0;
+}
+.chip:hover{border-color:var(--accent)}
+.chip.placed{opacity:.35}
+.chip .nm{font-size:12px; line-height:1.15; font-weight:700}
+.chip .fq{font-size:10px; color:var(--ink2)}
+.chip .txt{min-width:0}
+.chip .txt .nm{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+/* ---- room ---- */
+#roomwrap{position:relative; min-width:880px; min-height:560px; padding:14px;}
+#room{
+  display:grid; grid-template-columns:repeat(5,1fr); gap:10px;
+  position:relative; z-index:1;
+}
+.cell{
+  background:var(--panel); border:3px solid var(--line); border-radius:0;
+  padding:7px; min-height:96px; display:flex; flex-direction:column; gap:5px;
+  position:relative;
+}
+.cell .ttl{font-size:10px; font-weight:700; line-height:1.2; color:var(--ink)}
+.cell .sub{font-size:10px; color:var(--ink2); margin-top:-2px}
+.cell.full{grid-column:1/-1; min-height:auto; text-align:center; align-items:center;
+  background:var(--panel2)}
+.cell.screen{background:#1f3864; border-color:#9aa4b0}
+.cell.screen .ttl{color:#fff}
+.cell.control{background:#3a2f10; border-color:#7f6000}
+.cell.eoc{background:#142447; border-color:var(--nbtc); box-shadow:0 0 0 2px #000, 0 0 14px rgba(247,213,29,.25)}
+.cell.eoc .ttl{color:var(--nbtc)}
+.cell.eval{background:#16181f; border-style:dashed; color:#6a708e; align-items:center; justify-content:center}
+.cell.eval .ttl{color:#6a708e; font-weight:400}
+.cell.drop{outline:3px dashed var(--accent); outline-offset:2px}
+.cell.sel{border-color:var(--accent)}
+.cell .freqtag{position:absolute; top:5px; right:6px; font-size:9px; color:var(--ink2)}
+.cell .note-ind{position:absolute; bottom:4px; right:6px; font-size:11px}
+
+.tokens{display:flex; flex-wrap:wrap; gap:4px; margin-top:auto}
+.tok{
+  display:flex; align-items:center; gap:5px; padding:3px 6px; border-radius:0;
+  background:#0c0e18; border:2px solid var(--line); cursor:grab; max-width:100%;
+}
+.tok .nm{font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tok .x{font-size:10px; color:var(--danger); cursor:pointer; padding:0 1px}
+body.chainmode .tok{pointer-events:none}
+body.chainmode .cell[data-drop="1"]{cursor:crosshair}
+body.chainmode .cell[data-drop="1"]:hover{outline:3px solid var(--bcast); outline-offset:2px}
+.cell.chainsel{outline:3px solid var(--accent); outline-offset:3px; box-shadow:0 0 16px var(--accent)}
+.cell.chainnode{border-color:var(--bcast)}
+
+/* ---- svg overlay ---- */
+#svg{position:absolute; left:0; top:0; pointer-events:none; z-index:5; overflow:visible}
+.hoplabel{font-family:"Sarabun",sans-serif; font-size:11px; font-weight:700}
+.seqnum{font-family:"Press Start 2P",monospace; font-size:9px}
+
+/* ---- inspector ---- */
+.box{background:var(--panel2); border:2px solid var(--line); padding:10px; margin-bottom:12px}
+.box h3{margin:0 0 7px; font-size:10px; color:var(--accent); font-family:"Press Start 2P",monospace}
+.hint{font-size:12px; color:var(--ink2); line-height:1.5}
+.hoplist{list-style:none; margin:0; padding:0}
+.hoprow{display:flex; align-items:center; gap:7px; padding:5px; border:2px solid var(--line);
+  margin:4px 0; background:#0c0e18; font-size:12px}
+.hoprow .seq{font-family:"Press Start 2P",monospace; font-size:9px; background:var(--accent);
+  color:#06210f; padding:3px 5px; flex:none}
+.hoprow .cb{color:var(--warn); font-size:11px}
+.hoprow .del{margin-left:auto; color:var(--danger); cursor:pointer; font-weight:700}
+.legend{font-size:11px; line-height:1.7}
+.legend .dot{margin-right:5px}
+kbd{font-family:"Press Start 2P",monospace; font-size:9px; background:#000; border:1px solid var(--line); padding:2px 4px}
+.warnbox{border-color:var(--warn); background:#2a2410}
+.warnbox h3{color:var(--warn)}
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <h1 class="pix">🛰 TTX ROOM PLANNER</h1>
+  <span class="badge">ฉาก:</span>
+  <select id="scenSel" title="เลือกฉาก"></select>
+  <button id="btnNew">+ ฉากใหม่</button>
+  <button id="btnDup">⧉ ทำซ้ำ</button>
+  <button id="btnRen">✎ เปลี่ยนชื่อ</button>
+  <button id="btnDel">🗑 ลบ</button>
+  <span class="sp"></span>
+  <button id="btnPlace" class="on">🪑 จัดโต๊ะ</button>
+  <button id="btnChain">🔗 ห่วงโซ่</button>
+  <span class="sp"></span>
+  <button id="btnExport">⬇ Export</button>
+  <button id="btnImport">⬆ Import</button>
+  <input type="file" id="fileIn" accept="application/json" style="display:none">
+</div>
+
+<div id="main">
+  <!-- palette -->
+  <div id="palette" class="col">
+    <h2 class="pix">หน่วยงาน (ลากลงโต๊ะ)</h2>
+    <div class="scroll" id="paletteList"></div>
+  </div>
+
+  <!-- stage -->
+  <div id="stage" class="col">
+    <div id="roomwrap">
+      <svg id="svg"></svg>
+      <div id="room"></div>
+    </div>
+  </div>
+
+  <!-- inspector -->
+  <div id="inspect" class="col">
+    <h2 class="pix">รายละเอียด</h2>
+    <div class="scroll" id="inspectBody"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   TTX Room Planner — single file, no build, no libs.
+   Roster mirrors event-rpg/index.html SEATS (net + freq) so chain-by-freq works.
+   ========================================================================= */
+
+/* ---------- nets ---------- */
+const NETS = {
+  gov:    {th:"ข่ายราชการ",            color:"#3a6ea5", freq:"161.200"},
+  ar:     {th:"วิทยุสมัครเล่น (AR)",     color:"#8a5cf6", freq:"145.000"},
+  cb:     {th:"ข่ายประชาชน (CB)",       color:"#3ad17a", freq:"245.x / 78.5"},
+  found:  {th:"ข่ายมูลนิธิ",            color:"#e85d9a", freq:"168.275"},
+  nbtc:   {th:"กสทช. (จัดสรร/กำกับ)",    color:"#f7d51d", freq:"จัดสรร"},
+  bcast:  {th:"กระจายเสียง/โทรคมนาคม",  color:"#3a8ee7", freq:"FM / CBS"},
+  command:{th:"บัญชาการ/เตือนภัย",      color:"#f78c1d", freq:"161.200"}
+};
+const NET_ORDER = ["nbtc","command","gov","bcast","found","ar","cb"];
+
+/* ---------- roster (from event-rpg SEATS) ---------- */
+const SEATS = [
+  {id:"police",        net:"gov",     freq:"161.200",                 th:"ตำรวจภูธรจังหวัด"},
+  {id:"army2",         net:"gov",     freq:"161.200",                 th:"ทหาร (ทภ.2 / มทบ.21)"},
+  {id:"dopa",          net:"gov",     freq:"161.200",                 th:"ฝ่ายปกครอง"},
+  {id:"narenthorn",    net:"gov",     freq:"161.200",                 th:"ศูนย์นเรนทร 1669"},
+  {id:"ar",            net:"ar",      freq:"145.000",                 th:"วิทยุสมัครเล่น (AR)"},
+  {id:"cb",            net:"cb",      freq:"245.500 / 78.5",          th:"ข่ายประชาชน (CB)"},
+  {id:"relief_a",      net:"found",   freq:"168.275",                 th:"มูลนิธิฯ A"},
+  {id:"relief_b",      net:"found",   freq:"168.275",                 th:"มูลนิธิฯ B"},
+  {id:"relief_c",      net:"found",   freq:"168.275",                 th:"มูลนิธิฯ C"},
+  {id:"nbtc_region",   net:"nbtc",    freq:"จัดสรร/กำกับ",            th:"กสทช. เขต 23 (ผู้เล่นหลัก)"},
+  {id:"sailom",        net:"nbtc",    freq:"เฝ้าระวังคลื่น",          th:"ศูนย์สายลม (DF/เฝ้าคลื่น)"},
+  {id:"nbtc_hq",       net:"nbtc",    freq:"EWS-TV",                  th:"กสทช. ส่วนกลาง (EWS)"},
+  {id:"radio_local",   net:"bcast",   freq:"FM ท้องถิ่น",            th:"วิทยุ FM ในพื้นที่"},
+  {id:"swt",           net:"bcast",   freq:"สวท. FM/AM",             th:"สวท.นครราชสีมา (ต้นทาง)"},
+  {id:"pr_prov",       net:"bcast",   freq:"สื่อสาธารณะ",            th:"ประชาสัมพันธ์จังหวัด"},
+  {id:"telco",         net:"bcast",   freq:"CBS มือถือ",             th:"ผู้ประกอบการโทรคมนาคม (CBS)"},
+  {id:"ddpm",          net:"command", freq:"161.200",                 th:"สำนักงาน ปภ. (บัญชาการ)"},
+  {id:"ndwc",          net:"command", freq:"ออกคำเตือน",             th:"ศูนย์เตือนภัยพิบัติแห่งชาติ"},
+  {id:"health",        net:"command", freq:"161.200",                 th:"สสจ. / รพ.มหาราช"},
+  {id:"local_agencies",net:"command", freq:"161.200",                 th:"ท้องถิ่น / กฟภ. / รพ."}
+];
+const seatById = id => SEATS.find(s=>s.id===id);
+const netColor = s => NETS[s.net].color;
+
+/* ---------- room tables (fixed slots, from korat-ttx-room-layout.docx) ---------- */
+/* type: screen|control|table|eoc|eval ; drop=true means it accepts agencies */
+const TABLES = [
+  {id:"screen",  type:"screen",  full:true,  drop:false, ttl:"[ จอสถานการณ์ (inject)  +  จอคำถาม ]", sub:"ด้านหน้าห้อง — ทุกโต๊ะมองเห็น"},
+  {id:"control", type:"control", full:true,  drop:true,  net:"command", freq:"ควบคุม / Jammer", ttl:"ทีมควบคุมการฝึก (กอ.ฝึก)", sub:"Controller · Simulators · Data Collector · Jammer (กำลังต่ำ)"},
+
+  {id:"t3a", type:"table", drop:true, net:"bcast",   freq:"FM 105.25",          ttl:"โต๊ะ 3ก — กระจายเสียง + สวท.", sub:"สถานีต้นทาง re-broadcast"},
+  {id:"t3b", type:"table", drop:true, net:"bcast",   freq:"CBS",                ttl:"โต๊ะ 3ข — โทรคมนาคม", sub:"CBS / CBC"},
+  {id:"eoc", type:"eoc",   drop:true, net:"command", freq:"161.200",            ttl:"★ EOC กลาง · กอ.ปภ.จ. (ฮับ)", sub:"ผอ.กสทช.(หลัก) + ผอ.ศบก.ปภ. · ความมั่นคง"},
+  {id:"t2",  type:"table", drop:true, net:"found",   freq:"168.275",            ttl:"โต๊ะ 2 — มูลนิธิ / อาสาสมัคร", sub:"กู้ภัย/บรรเทาทุกข์"},
+  {id:"t4",  type:"table", drop:true, net:"command", freq:"หอกระจายข่าว",       ttl:"โต๊ะ 4 — อปท.", sub:"หอกระจายข่าว / วิทยุชุมชน"},
+
+  {id:"ev1", type:"eval", drop:false, ttl:"ผู้ประเมิน (Evaluator)"},
+  {id:"t5",  type:"table", drop:true, net:"ar",      freq:"145.000 / 245.500",  ttl:"โต๊ะ 5 — วิทยุสมัครเล่น / CB", sub:"+ จุด DF"},
+  {id:"sailom", type:"table", drop:true, net:"nbtc", freq:"เฝ้าคลื่น / DF",     ttl:"มุมศูนย์สายลม", sub:"เฝ้าคลื่น + DF หาทิศ — กสทช."},
+  {id:"ev2", type:"eval", drop:false, ttl:"ผู้ประเมิน (Evaluator)"},
+  {id:"ev3", type:"eval", drop:false, ttl:"ผู้ประเมิน (Evaluator)"}
+];
+const tableById = id => TABLES.find(t=>t.id===id);
+
+/* ---------- starter scenario (the docx relay path) ---------- */
+function starterScenario(){
+  return {
+    id:"sc_demo",
+    name:"ตัวอย่าง: One Message วิทยุ (อุทกภัยโคราช)",
+    placements:{
+      eoc:["nbtc_region","ddpm","police","army2","dopa"],
+      t3a:["swt","radio_local","pr_prov"],
+      t3b:["telco"],
+      t2:["relief_a","relief_b","relief_c"],
+      t4:["local_agencies"],
+      t5:["ar","cb"],
+      sailom:["sailom","nbtc_hq"],
+      control:["ndwc"]
+    },
+    notes:{
+      eoc:"ปภ. ตัดสินใจ/อนุมัติข้อความ → สั่งบังคับ Re-broadcast. ผอ.กสทช. กำกับคลื่น+ดีคอนฟลิกต์.",
+      t3b:"ยิง CBS ตอน inject วิกฤต (ข้อความ ② สีแดง).",
+      t3a:"สวท. ขึ้นสัญญาณต้นทาง แล้วลูกข่ายเชื่อมสัญญาณตาม.",
+      sailom:"เมื่อเกิด Jammer: เฝ้า Spectrum Analyzer + DF หาทิศแหล่งกำเนิด."
+    },
+    chain:[
+      {from:"eoc", to:"t3b"},
+      {from:"t3b", to:"t3a"},
+      {from:"t3a", to:"t5"},
+      {from:"t3a", to:"t2"}
+    ]
+  };
+}
+
+/* ---------- store ---------- */
+const LS_KEY = "ttx_room_planner_v1";
+let STORE = load();
+let MODE = "place";          // place | chain
+let selTable = null;         // selected table id (place mode)
+let chainSel = null;         // first selected seat id (chain mode)
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s.scenarios && s.scenarios.length) return s; }
+  }catch(e){}
+  return {scenarios:[starterScenario()], activeId:"sc_demo"};
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(STORE)); }
+function cur(){ return STORE.scenarios.find(s=>s.id===STORE.activeId) || STORE.scenarios[0]; }
+function uid(p){ return p+"_"+Math.floor(performance.now()*1000).toString(36)+Math.floor(performance.now()).toString(36); }
+
+/* find which table a seat is placed on (or null) */
+function seatTable(seatId){
+  const pl = cur().placements;
+  for(const tid in pl){ if(pl[tid] && pl[tid].includes(seatId)) return tid; }
+  return null;
+}
+function placeSeat(seatId, tableId){
+  const pl = cur().placements;
+  // remove from any existing table
+  for(const tid in pl){ pl[tid] = (pl[tid]||[]).filter(x=>x!==seatId); }
+  if(!pl[tableId]) pl[tableId] = [];
+  pl[tableId].push(seatId);
+  save(); render();
+}
+function removeSeat(seatId){
+  const pl = cur().placements;
+  for(const tid in pl){ pl[tid] = (pl[tid]||[]).filter(x=>x!==seatId); }
+  save(); render();   // chain is table-level, so it stays valid
+}
+
+/* chain helpers (table-level) */
+const normF = f => (""+(f||"")).replace(/\s/g,"").toLowerCase();
+function crossBand(a,b){ return normF(a.freq) !== normF(b.freq); }
+function shortTtl(t){ return t.ttl.replace(/^★\s*/,""); }
+
+/* =========================================================================
+   RENDER
+   ========================================================================= */
+function render(){
+  renderScenarioBar();
+  renderPalette();
+  renderRoom();
+  renderInspector();
+  requestAnimationFrame(renderChains);
+}
+
+function renderScenarioBar(){
+  const sel = document.getElementById("scenSel");
+  sel.innerHTML = STORE.scenarios.map(s=>
+    `<option value="${s.id}" ${s.id===STORE.activeId?"selected":""}>${esc(s.name)}</option>`).join("");
+}
+
+function renderPalette(){
+  const wrap = document.getElementById("paletteList");
+  let h = "";
+  for(const net of NET_ORDER){
+    const seats = SEATS.filter(s=>s.net===net);
+    if(!seats.length) continue;
+    h += `<div class="netgrp"><div class="netlabel"><span class="dot" style="background:${NETS[net].color}"></span>${esc(NETS[net].th)}</div>`;
+    for(const s of seats){
+      const placed = !!seatTable(s.id);
+      h += `<div class="chip ${placed?"placed":""}" draggable="true" data-seat="${s.id}" title="${placed?"วางแล้ว — ลากไปโต๊ะอื่นเพื่อย้าย":"ลากลงโต๊ะ"}">
+        <span class="dot" style="background:${netColor(s)}"></span>
+        <span class="txt"><div class="nm">${esc(s.th)}</div><div class="fq">${esc(s.freq)}</div></span>
+      </div>`;
+    }
+    h += `</div>`;
+  }
+  wrap.innerHTML = h;
+  wrap.querySelectorAll(".chip").forEach(el=>{
+    el.addEventListener("dragstart",e=>{ e.dataTransfer.setData("text/seat", el.dataset.seat); });
+  });
+}
+
+function renderRoom(){
+  const room = document.getElementById("room");
+  const pl = cur().placements;
+  const chain = cur().chain;
+  room.innerHTML = TABLES.map(tb=>{
+    const isNode = tb.drop;
+    const cls = ["cell", tb.type, tb.full?"full":"",
+      (MODE==="place"&&selTable===tb.id?"sel":""),
+      (MODE==="chain"&&chainSel===tb.id?"chainsel":""),
+      (MODE==="chain"&&isNode&&chain.some(h=>h.from===tb.id||h.to===tb.id)?"chainnode":"")
+    ].join(" ");
+    let inner = `<div class="ttl">${esc(tb.ttl)}</div>` + (tb.sub?`<div class="sub">${esc(tb.sub)}</div>`:"");
+    if(isNode){
+      if(tb.freq) inner += `<span class="freqtag">📻 ${esc(tb.freq)}</span>`;
+      const seats = (pl[tb.id]||[]);
+      inner += `<div class="tokens">` + seats.map(id=>{
+        const s = seatById(id); if(!s) return "";
+        return `<span class="tok" draggable="true" data-seat="${id}" title="${esc(s.th)} · ${esc(s.freq)}">
+          <span class="dot" style="background:${netColor(s)}"></span>
+          <span class="nm">${esc(s.th)}</span>
+          <span class="x" data-rm="${id}">✕</span></span>`;
+      }).join("") + `</div>`;
+      const note = (cur().notes[tb.id]||"").trim();
+      if(note) inner += `<span class="note-ind" title="${esc(note)}">📝</span>`;
+    }
+    return `<div class="${cls}" id="cell-${tb.id}" data-table="${tb.id}" data-drop="${tb.drop?1:0}">${inner}</div>`;
+  }).join("");
+
+  // drop zones + click behaviour
+  room.querySelectorAll('[data-drop="1"]').forEach(cell=>{
+    const tid = cell.dataset.table;
+    cell.addEventListener("dragover",e=>{ e.preventDefault(); cell.classList.add("drop"); });
+    cell.addEventListener("dragleave",()=> cell.classList.remove("drop"));
+    cell.addEventListener("drop",e=>{
+      e.preventDefault(); cell.classList.remove("drop");
+      const id = e.dataTransfer.getData("text/seat");
+      if(id) placeSeat(id, tid);
+    });
+    cell.addEventListener("click",e=>{
+      if(MODE==="chain"){ onChainClick(tid); return; }   // chain whole tables
+      if(e.target.closest(".tok")) return;
+      selTable = tid; render();                            // place mode: pick table for notes
+    });
+  });
+  // token interactions (place mode only — pointer-events disabled in chain mode via CSS)
+  room.querySelectorAll(".tok").forEach(t=>{
+    const id = t.dataset.seat;
+    t.addEventListener("dragstart",e=> e.dataTransfer.setData("text/seat", id));
+    t.querySelector(".x")?.addEventListener("click",e=>{ e.stopPropagation(); removeSeat(id); });
+  });
+}
+
+function onChainClick(tid){
+  if(chainSel===null){ chainSel = tid; render(); return; }
+  if(chainSel===tid){ chainSel = null; render(); return; } // click same = cancel
+  const exists = cur().chain.some(h=>h.from===chainSel && h.to===tid);
+  if(!exists) cur().chain.push({from:chainSel, to:tid});
+  chainSel = null; save(); render();
+}
+
+/* ---------- SVG chain arrows ---------- */
+function renderChains(){
+  const svg = document.getElementById("svg");
+  const wrap = document.getElementById("roomwrap");
+  const W = wrap.scrollWidth, H = wrap.scrollHeight;
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  const chain = cur().chain;
+  // build arrowhead markers per net color used + warn colour
+  const colors = new Set(["#f5a623"]);
+  chain.forEach(h=>{ const a=tableById(h.from); if(a) colors.add(NETS[a.net].color); });
+  let defs = `<defs>`;
+  [...colors].forEach((c,i)=>{
+    defs += `<marker id="ah${i}" markerWidth="10" markerHeight="10" refX="8" refY="3.5"
+      orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,3.5 L0,7 Z" fill="${c}"/></marker>`;
+  });
+  defs += `</defs>`;
+  const colorIdx = c => [...colors].indexOf(c);
+
+  const wrapBox = wrap.getBoundingClientRect();
+  function center(tid){
+    const el = document.getElementById("cell-"+tid);
+    if(!el) return null;
+    const b = el.getBoundingClientRect();
+    return { x:b.left - wrapBox.left + b.width/2, y:b.top - wrapBox.top + b.height/2, w:b.width, h:b.height };
+  }
+
+  let body = "";
+  chain.forEach((h,idx)=>{
+    const a = center(h.from), b = center(h.to);
+    if(!a || !b) return;
+    const aT = tableById(h.from), bT = tableById(h.to);
+    const cross = crossBand(aT,bT);
+    const col = cross ? "#f5a623" : NETS[aT.net].color;
+    const mk = `ah${colorIdx(cross ? "#f5a623" : NETS[aT.net].color)}`;
+    // start/end near the cell edges so the line sits between tables
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len;
+    const ra=Math.min(a.w,a.h)/2+2, rb=Math.min(b.w,b.h)/2+10;
+    const x1=a.x+ux*ra, y1=a.y+uy*ra, x2=b.x-ux*rb, y2=b.y-uy*rb;
+    body += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="4"
+      ${cross?'stroke-dasharray="8 6"':''} marker-end="url(#${mk})"/>`;
+    // seq badge at start
+    body += `<circle cx="${x1}" cy="${y1}" r="11" fill="${col}" stroke="#000" stroke-width="2"/>
+      <text x="${x1}" y="${y1+4}" text-anchor="middle" class="seqnum" fill="#06210f">${idx+1}</text>`;
+    // freq label at mid
+    const mx=(x1+x2)/2, my=(y1+y2)/2;
+    const label = cross ? `⚠ ${aT.freq} → ${bT.freq}` : aT.freq;
+    const w = label.length*6.6+14;
+    body += `<rect x="${mx-w/2}" y="${my-11}" width="${w}" height="20" rx="2"
+      fill="#0c0e18" stroke="${col}" stroke-width="2"/>
+      <text x="${mx}" y="${my+3}" text-anchor="middle" class="hoplabel" fill="${cross?'#f5a623':'#e8e9f5'}">${esc(label)}</text>`;
+  });
+
+  svg.innerHTML = defs + body;
+}
+
+/* ---------- inspector ---------- */
+function renderInspector(){
+  const box = document.getElementById("inspectBody");
+  if(MODE==="chain"){
+    box.innerHTML = chainInspector();
+    bindHopDelete();
+    return;
+  }
+  // place mode
+  let h = "";
+  if(selTable){
+    const tb = tableById(selTable);
+    h += `<div class="box"><h3>📝 โน้ตโต๊ะ</h3>
+      <div class="hint" style="margin-bottom:6px">${esc(tb.ttl)}</div>
+      <textarea id="noteArea" placeholder="พิมพ์โน้ตของโต๊ะนี้…">${esc(cur().notes[selTable]||"")}</textarea></div>`;
+  } else {
+    h += `<div class="box"><h3>🪑 โหมดจัดโต๊ะ</h3><div class="hint">
+      • ลากหน่วยงานจากซ้ายลงโต๊ะ<br>
+      • ลากโทเค็นข้ามโต๊ะเพื่อย้าย<br>
+      • กด ✕ บนโทเค็นเพื่อเอาออก<br>
+      • คลิกที่โต๊ะ (พื้นที่ว่าง) เพื่อพิมพ์โน้ต<br>
+      • สลับไปโหมด <kbd>ห่วงโซ่</kbd> แล้วคลิกโต๊ะ→โต๊ะ เพื่อต่อเส้นรีเลย์
+    </div></div>`;
+  }
+  h += legendBox();
+  box.innerHTML = h;
+  const ta = document.getElementById("noteArea");
+  if(ta) ta.addEventListener("input",()=>{ cur().notes[selTable]=ta.value; save(); updateNoteInd(selTable); });
+}
+function updateNoteInd(tid){
+  // light refresh of note indicator without nuking textarea focus
+  renderRoom(); requestAnimationFrame(renderChains);
+}
+
+function chainInspector(){
+  const chain = cur().chain;
+  let h = `<div class="box"><h3>🔗 โหมดห่วงโซ่</h3><div class="hint">
+    คลิก <b>โต๊ะต้นทาง</b> → คลิก <b>โต๊ะปลายทาง</b> เพื่อสร้างลูกศรเรียงลำดับ.<br>
+    ${chainSel?`<span style="color:var(--accent)">ต้นทาง: <b>${esc(shortTtl(tableById(chainSel)))}</b> — คลิกโต๊ะปลายทาง (คลิกซ้ำ = ยกเลิก)</span>`:"ยังไม่ได้เลือกโต๊ะต้นทาง"}
+  </div></div>`;
+  h += `<div class="box"><h3>ลำดับรีเลย์ (${chain.length})</h3>`;
+  if(!chain.length){ h += `<div class="hint">ยังไม่มีห่วงโซ่</div>`; }
+  else{
+    h += `<ul class="hoplist">`;
+    chain.forEach((hop,i)=>{
+      const a=tableById(hop.from), b=tableById(hop.to);
+      if(!a||!b) return;
+      const cross = crossBand(a,b);
+      h += `<li class="hoprow"><span class="seq">${i+1}</span>
+        <span>${esc(shortTtl(a))} <b style="color:var(--ink2)">→</b> ${esc(shortTtl(b))}
+        ${cross?`<div class="cb">⚠ ข้ามคลื่น ${esc(a.freq)} → ${esc(b.freq)} · ต้องมีผู้ประสานคลื่นบริดจ์</div>`:`<div style="color:var(--ink2);font-size:11px">${esc(a.freq)}</div>`}</span>
+        <span class="del" data-hop="${i}" title="ลบ hop">✕</span></li>`;
+    });
+    h += `</ul>`;
+  }
+  const crossN = chain.filter(hp=>{const a=tableById(hp.from),b=tableById(hp.to);return a&&b&&crossBand(a,b);}).length;
+  if(crossN){
+    h += `<div class="box warnbox" style="margin-top:10px"><h3>⚠ จุดข้ามคลื่น: ${crossN}</h3>
+      <div class="hint">แต่ละจุดข้ามคลื่นคือเหตุผลที่ทุกโต๊ะต้องมี <b>ผู้ประสานคลื่น (●)</b> + Spectrum Analyzer คอยบริดจ์/ดีคอนฟลิกต์.</div></div>`;
+  }
+  h += `</div>` + legendBox();
+  return h;
+}
+function bindHopDelete(){
+  document.querySelectorAll(".del[data-hop]").forEach(el=>{
+    el.addEventListener("click",()=>{ cur().chain.splice(+el.dataset.hop,1); save(); render(); });
+  });
+}
+
+function legendBox(){
+  let rows = NET_ORDER.map(n=>`<div><span class="dot" style="background:${NETS[n].color}"></span>${esc(NETS[n].th)} · ${esc(NETS[n].freq)}</div>`).join("");
+  return `<div class="box"><h3>คลื่น (legend)</h3><div class="legend">${rows}
+    <div style="margin-top:6px"><span class="dot" style="background:#f5a623"></span><b style="color:var(--warn)">เส้นประส้ม</b> = hop ข้ามคลื่น</div></div></div>`;
+}
+
+/* ---------- util ---------- */
+function esc(s){return (s==null?"":""+s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* =========================================================================
+   TOP-BAR EVENTS
+   ========================================================================= */
+document.getElementById("scenSel").addEventListener("change",e=>{ STORE.activeId=e.target.value; selTable=null; chainSel=null; save(); render(); });
+document.getElementById("btnNew").addEventListener("click",()=>{
+  const name = prompt("ชื่อฉากใหม่:", "ฉากใหม่"); if(name===null) return;
+  const sc = {id:uid("sc"), name:name||"ฉากใหม่", placements:{}, notes:{}, chain:[]};
+  STORE.scenarios.push(sc); STORE.activeId=sc.id; selTable=null; chainSel=null; save(); render();
+});
+document.getElementById("btnDup").addEventListener("click",()=>{
+  const c = JSON.parse(JSON.stringify(cur())); c.id=uid("sc"); c.name=cur().name+" (สำเนา)";
+  STORE.scenarios.push(c); STORE.activeId=c.id; save(); render();
+});
+document.getElementById("btnRen").addEventListener("click",()=>{
+  const name = prompt("เปลี่ยนชื่อฉาก:", cur().name); if(name===null) return;
+  cur().name = name||cur().name; save(); render();
+});
+document.getElementById("btnDel").addEventListener("click",()=>{
+  if(STORE.scenarios.length<=1){ alert("ต้องมีอย่างน้อย 1 ฉาก"); return; }
+  if(!confirm("ลบฉาก \""+cur().name+"\" ?")) return;
+  STORE.scenarios = STORE.scenarios.filter(s=>s.id!==STORE.activeId);
+  STORE.activeId = STORE.scenarios[0].id; selTable=null; chainSel=null; save(); render();
+});
+
+function setMode(m){
+  MODE=m; chainSel=null; selTable=null;
+  document.body.classList.toggle("chainmode", m==="chain");
+  document.getElementById("btnPlace").classList.toggle("on", m==="place");
+  document.getElementById("btnChain").classList.toggle("on", m==="chain");
+  render();
+}
+document.getElementById("btnPlace").addEventListener("click",()=>setMode("place"));
+document.getElementById("btnChain").addEventListener("click",()=>setMode("chain"));
+
+document.getElementById("btnExport").addEventListener("click",()=>{
+  const blob = new Blob([JSON.stringify(STORE,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "ttx-room-planner.json"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+});
+document.getElementById("btnImport").addEventListener("click",()=>document.getElementById("fileIn").click());
+document.getElementById("fileIn").addEventListener("change",e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const s = JSON.parse(r.result);
+      if(!s.scenarios||!s.scenarios.length) throw 0;
+      STORE = s; if(!STORE.activeId) STORE.activeId=STORE.scenarios[0].id;
+      selTable=null; chainSel=null; save(); render();
+      alert("นำเข้าสำเร็จ: "+STORE.scenarios.length+" ฉาก");
+    }catch(err){ alert("ไฟล์ไม่ถูกต้อง"); }
+    e.target.value="";
+  };
+  r.readAsText(f);
+});
+
+window.addEventListener("resize",()=>requestAnimationFrame(renderChains));
+// allow dropping a token back onto palette to remove it
+document.getElementById("palette").addEventListener("dragover",e=>e.preventDefault());
+document.getElementById("palette").addEventListener("drop",e=>{
+  e.preventDefault(); const id=e.dataTransfer.getData("text/seat");
+  if(id && seatTable(id)) removeSeat(id);
+});
+
+/* ---------- go ---------- */
+render();
+</script>
+</body>
+</html>

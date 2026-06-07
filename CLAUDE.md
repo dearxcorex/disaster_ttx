@@ -26,3 +26,17 @@ Read **`CONTEXT.md`** first — it is the domain glossary (PPDR, Radio Quiet Zon
 - **กสทช. is the anchor** (② block); other agencies are supporting cast (⑤). The canonical agency roster lives in `event-rpg/index.html` `SEATS`.
 - **Terminology, load-bearing:** "**Radio Quiet Zone**" = the real radio-astronomy protection regulation (TNRO observatory, Chiang Mai). The disaster-drill radio-silence tactic is "**เขตคุมคลื่นชั่วคราว**". Keep them distinct — do not collapse one into the other.
 - Run any Python in a uv venv.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live as GitHub issues in `dearxcorex/disaster_ttx` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
