@@ -27,6 +27,8 @@ button{
 button:hover{background:#2a3157}
 button:active{transform:translate(1px,1px); box-shadow:1px 1px 0 #000}
 button.on{background:var(--accent); color:#06210f; border-color:#06210f}
+button.sm{font-size:8px; padding:5px 6px; box-shadow:1px 1px 0 #000}
+button.danger{border-color:var(--danger); color:var(--danger)}
 select,input[type=text]{
   font-family:"Sarabun",sans-serif; font-size:13px; background:var(--panel2);
   color:var(--ink); border:2px solid var(--line); padding:5px 7px; border-radius:0;
@@ -74,36 +76,62 @@ textarea{
 .chip .ed,.chip .rm{cursor:pointer; font-size:12px; padding:0 2px; opacity:.8}
 .chip .ed{color:var(--ink2)} .chip .rm{color:var(--danger)}
 .chip .ed:hover,.chip .rm:hover{opacity:1}
-.rosterbar{display:flex; gap:6px; margin-bottom:10px}
+.rosterbar{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap}
+.rosterempty{font-size:12px; color:var(--ink2); padding:8px 4px; line-height:1.6}
 .flbl{font-size:11px; color:var(--ink2); display:block; margin-bottom:3px}
 .fld{width:100%; margin-bottom:8px}
 
-/* ---- room ---- */
-#roomwrap{position:relative; min-width:880px; min-height:560px; padding:14px;}
+/* ---- room (free-form floor plan) ---- */
+#roomwrap{position:relative; padding:14px;}
 #room{
-  display:grid; grid-template-columns:repeat(5,1fr); gap:10px;
   position:relative; z-index:1;
+  width:1440px; height:820px;
+  background:#0a0c14; border:2px solid var(--line);
+}
+body.arrangemode #room{
+  background-image:
+    linear-gradient(rgba(58,209,122,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(58,209,122,.08) 1px, transparent 1px);
+  background-size:20px 20px;
+}
+.roomfront{
+  position:absolute; left:50%; top:-2px; transform:translateX(-50%);
+  font-size:9px; font-family:"Press Start 2P",monospace; color:var(--ink2);
+  background:var(--panel); border:2px solid var(--line); border-top:none;
+  padding:3px 8px; z-index:3; pointer-events:none; white-space:nowrap;
 }
 .cell{
+  position:absolute;
   background:var(--panel); border:3px solid var(--line); border-radius:0;
-  padding:7px; min-height:96px; display:flex; flex-direction:column; gap:5px;
-  position:relative;
+  padding:7px; display:flex; flex-direction:column; gap:5px;
+  overflow:visible;
 }
 .cell .ttl{font-size:10px; font-weight:700; line-height:1.2; color:var(--ink)}
 .cell .sub{font-size:10px; color:var(--ink2); margin-top:-2px}
-.cell.full{grid-column:1/-1; min-height:auto; text-align:center; align-items:center;
-  background:var(--panel2)}
-.cell.screen{background:#1f3864; border-color:#9aa4b0}
+.cell.screen{background:#1f3864; border-color:#9aa4b0; align-items:center; justify-content:center; text-align:center}
 .cell.screen .ttl{color:#fff}
 .cell.control{background:#3a2f10; border-color:#7f6000}
 .cell.eoc{background:#142447; border-color:var(--nbtc); box-shadow:0 0 0 2px #000, 0 0 14px rgba(247,213,29,.25)}
 .cell.eoc .ttl{color:var(--nbtc)}
-.cell.eval{background:#16181f; border-style:dashed; color:#6a708e; align-items:center; justify-content:center}
+.cell.eval{background:#16181f; border-style:dashed; color:#6a708e; align-items:center; justify-content:center; text-align:center}
 .cell.eval .ttl{color:#6a708e; font-weight:400}
 .cell.drop{outline:3px dashed var(--accent); outline-offset:2px}
 .cell.sel{border-color:var(--accent)}
-.cell .freqtag{position:absolute; top:5px; right:6px; font-size:9px; color:var(--ink2)}
+.cell.arrsel{outline:3px solid var(--accent); outline-offset:2px; box-shadow:0 0 14px var(--accent)}
+.cell .freqtag{font-size:9px; color:var(--ink2); opacity:.85; margin-top:-1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .cell .note-ind{position:absolute; bottom:4px; right:6px; font-size:11px}
+.cell .rotbadge{position:absolute; top:-9px; left:-9px; font-size:8px; font-family:"Press Start 2P",monospace;
+  background:#000; color:var(--accent); border:2px solid var(--accent); padding:2px 3px; z-index:4}
+body.arrangemode .cell{cursor:move; touch-action:none}
+body.arrangemode .tok{pointer-events:none}
+body.placemode .cell .ttl{padding:0 18px}
+.cell .movehandle{position:absolute; top:4px; left:4px; z-index:6; cursor:grab; touch-action:none;
+  font-size:12px; line-height:1.2; color:var(--ink2); background:#0c0e18; border:1px solid var(--line); padding:0 3px}
+.cell .movehandle:hover{color:var(--accent); border-color:var(--accent)}
+.cell .movehandle:active{cursor:grabbing}
+.cell .tdel{position:absolute; top:4px; right:4px; z-index:6; cursor:pointer;
+  font-size:11px; line-height:1.2; color:var(--danger); background:#0c0e18; border:1px solid var(--line); padding:0 4px}
+.cell .tdel:hover{border-color:var(--danger); background:#2a0e0a}
 
 .tokens{display:flex; flex-wrap:wrap; gap:4px; margin-top:auto}
 .tok{
@@ -138,6 +166,7 @@ body.chainmode .cell[data-drop="1"]:hover{outline:3px solid var(--bcast); outlin
 .hoprow .del{margin-left:auto; color:var(--danger); cursor:pointer; font-weight:700}
 .legend{font-size:11px; line-height:1.7}
 .legend .dot{margin-right:5px}
+.rotrow{display:flex; gap:6px; align-items:center; margin-bottom:8px}
 kbd{font-family:"Press Start 2P",monospace; font-size:9px; background:#000; border:1px solid var(--line); padding:2px 4px}
 .warnbox{border-color:var(--warn); background:#2a2410}
 .warnbox h3{color:var(--warn)}
@@ -155,6 +184,7 @@ kbd{font-family:"Press Start 2P",monospace; font-size:9px; background:#000; bord
   <button id="btnDel">🗑 ลบ</button>
   <span class="sp"></span>
   <button id="btnPlace" class="on">🪑 จัดโต๊ะ</button>
+  <button id="btnArrange">🧭 จัดผังห้อง</button>
   <button id="btnChain">🔗 ห่วงโซ่</button>
   <button id="btnLiaison" title="แสดง ● ผู้ประสานคลื่น กสทช. ทุกโต๊ะ">● กสทช.ทุกโต๊ะ</button>
   <span class="sp"></span>
@@ -188,7 +218,10 @@ kbd{font-family:"Press Start 2P",monospace; font-size:9px; background:#000; bord
 <script>
 /* =========================================================================
    TTX Room Planner — single file, no build, no libs.
-   Roster mirrors event-rpg/index.html SEATS (net + freq) so chain-by-freq works.
+   - Agencies (roster) and the room floor-plan (layout) are both GLOBAL
+     (own localStorage keys), shared by every scenario.
+   - Per-scenario data = who sits where (placements), per-table notes, chain.
+   - Three modes: 🪑 place (seat people) · 🧭 arrange (move/rotate/CRUD tables) · 🔗 chain.
    ========================================================================= */
 
 /* ---------- nets ---------- */
@@ -229,25 +262,38 @@ const DEFAULT_SEATS = [
 const seatById = id => ROSTER.find(s=>s.id===id);
 const netColor = s => (NETS[s.net]||NETS.command).color;
 
-/* ---------- room tables (fixed slots, from korat-ttx-room-layout.docx) ---------- */
-/* type: screen|control|table|eoc|eval ; drop=true means it accepts agencies */
-const TABLES = [
-  {id:"screen",  type:"screen",  full:true,  drop:false, ttl:"[ จอสถานการณ์ (inject)  +  จอคำถาม ]", sub:"ด้านหน้าห้อง — ทุกโต๊ะมองเห็น"},
-  {id:"control", type:"control", full:true,  drop:true,  net:"command", freq:"ควบคุม / Jammer", ttl:"ทีมควบคุมการฝึก (กอ.ฝึก)", sub:"Controller · Simulators · Data Collector · Jammer (กำลังต่ำ)"},
+/* ---------- room canvas ---------- */
+const ROOM_W = 1440, ROOM_H = 820, GRID = 20;
+const snap  = v => Math.round(v/GRID)*GRID;
+const clamp = (v,lo,hi) => Math.max(lo, Math.min(hi, v));
 
-  {id:"t3a", type:"table", drop:true, net:"bcast",   freq:"FM 105.25",          ttl:"โต๊ะ 3ก — กระจายเสียง + สวท.", sub:"สถานีต้นทาง re-broadcast"},
-  {id:"t3b", type:"table", drop:true, net:"bcast",   freq:"CBS",                ttl:"โต๊ะ 3ข — โทรคมนาคม", sub:"CBS / CBC"},
-  {id:"eoc", type:"eoc",   drop:true, net:"command", freq:"161.200",            ttl:"★ EOC กลาง · กอ.ปภ.จ. (ฮับ)", sub:"ผอ.กสทช.(หลัก) + ผอ.ศบก.ปภ. · ความมั่นคง"},
-  {id:"t2",  type:"table", drop:true, net:"found",   freq:"168.275",            ttl:"โต๊ะ 2 — มูลนิธิ / อาสาสมัคร", sub:"กู้ภัย/บรรเทาทุกข์"},
-  {id:"t4",  type:"table", drop:true, net:"command", freq:"หอกระจายข่าว",       ttl:"โต๊ะ 4 — อปท.", sub:"หอกระจายข่าว / วิทยุชุมชน"},
-
-  {id:"ev1", type:"eval", drop:false, ttl:"ผู้ประเมิน (Evaluator)"},
-  {id:"t5",  type:"table", drop:true, net:"ar",      freq:"145.000 / 245.500",  ttl:"โต๊ะ 5 — วิทยุสมัครเล่น / CB", sub:"+ จุด DF"},
-  {id:"sailom", type:"table", drop:true, net:"nbtc", freq:"เฝ้าคลื่น / DF",     ttl:"มุมศูนย์สายลม", sub:"เฝ้าคลื่น + DF หาทิศ — กสทช."},
-  {id:"ev2", type:"eval", drop:false, ttl:"ผู้ประเมิน (Evaluator)"},
-  {id:"ev3", type:"eval", drop:false, ttl:"ผู้ประเมิน (Evaluator)"}
+/* table types: screen | control | eoc | table | eval
+   droppable (accepts agencies + joins chains) = everything except screen/eval */
+const TABLE_TYPES = [
+  {v:"table",   th:"โต๊ะหน่วยงาน"},
+  {v:"eoc",     th:"★ EOC / ฮับกลาง"},
+  {v:"control", th:"ทีมควบคุม (Jammer)"},
+  {v:"screen",  th:"จอหน้าห้อง"},
+  {v:"eval",    th:"ผู้ประเมิน"}
 ];
-const tableById = id => TABLES.find(t=>t.id===id);
+const isDrop = t => t && t.type!=="screen" && t.type!=="eval";
+
+/* ---------- default floor-plan (the docx layout, now as x/y boxes) ---------- */
+const DEFAULT_TABLES = [
+  {id:"screen", type:"screen", x:40,   y:20,  w:1360, h:46,  rot:0, ttl:"[ จอสถานการณ์ (inject)  +  จอคำถาม ]", sub:"ด้านหน้าห้อง — ทุกโต๊ะมองเห็น"},
+  {id:"control",type:"control",x:40,   y:86,  w:1360, h:64,  rot:0, net:"command", freq:"ควบคุม / Jammer", ttl:"ทีมควบคุมการฝึก (กอ.ฝึก)", sub:"Controller · Simulators · Data Collector · Jammer (กำลังต่ำ)"},
+  {id:"t3a",    type:"table",  x:40,   y:190, w:220,  h:180, rot:0, net:"bcast",   freq:"FM 105.25",         ttl:"โต๊ะ 3ก — กระจายเสียง + สวท.", sub:"สถานีต้นทาง re-broadcast"},
+  {id:"t3b",    type:"table",  x:325,  y:190, w:220,  h:180, rot:0, net:"bcast",   freq:"CBS",               ttl:"โต๊ะ 3ข — โทรคมนาคม", sub:"CBS / CBC"},
+  {id:"eoc",    type:"eoc",    x:610,  y:190, w:220,  h:180, rot:0, net:"command", freq:"161.200",           ttl:"★ EOC กลาง · กอ.ปภ.จ. (ฮับ)", sub:"ผอ.กสทช.(หลัก) + ผอ.ศบก.ปภ. · ความมั่นคง"},
+  {id:"t2",     type:"table",  x:895,  y:190, w:220,  h:180, rot:0, net:"found",   freq:"168.275",           ttl:"โต๊ะ 2 — มูลนิธิ / อาสาสมัคร", sub:"กู้ภัย/บรรเทาทุกข์"},
+  {id:"t4",     type:"table",  x:1180, y:190, w:220,  h:180, rot:0, net:"command", freq:"หอกระจายข่าว",      ttl:"โต๊ะ 4 — อปท.", sub:"หอกระจายข่าว / วิทยุชุมชน"},
+  {id:"ev1",    type:"eval",   x:40,   y:420, w:220,  h:180, rot:0, ttl:"ผู้ประเมิน (Evaluator)"},
+  {id:"t5",     type:"table",  x:325,  y:420, w:220,  h:180, rot:0, net:"ar",      freq:"145.000 / 245.500", ttl:"โต๊ะ 5 — วิทยุสมัครเล่น / CB", sub:"+ จุด DF"},
+  {id:"sailom", type:"table",  x:610,  y:420, w:220,  h:180, rot:0, net:"nbtc",    freq:"เฝ้าคลื่น / DF",     ttl:"มุมศูนย์สายลม", sub:"เฝ้าคลื่น + DF หาทิศ — กสทช."},
+  {id:"ev2",    type:"eval",   x:895,  y:420, w:220,  h:180, rot:0, ttl:"ผู้ประเมิน (Evaluator)"},
+  {id:"ev3",    type:"eval",   x:1180, y:420, w:220,  h:180, rot:0, ttl:"ผู้ประเมิน (Evaluator)"}
+];
+const tableById = id => LAYOUT.find(t=>t.id===id);
 
 /* ---------- starter scenario (the docx relay path) ---------- */
 function starterScenario(){
@@ -279,24 +325,32 @@ function starterScenario(){
   };
 }
 
-/* ---------- store ---------- */
-const LS_KEY = "ttx_room_planner_v1";
-let STORE = load();
-let MODE = "place";          // place | chain
-let selTable = null;         // selected table id (place mode)
-let chainSel = null;         // first selected seat id (chain mode)
-let editingSeat = null;      // roster agency id being edited (or null)
-let showLiaison = localStorage.getItem("ttx_planner_liaison") !== "0"; // ● กสทช. at every table
+/* ---------- stores ---------- */
+const LS_KEY     = "ttx_room_planner_v1";   // scenarios (per-scenario data)
+const ROSTER_KEY = "ttx_planner_roster_v1"; // global agency list
+const LAYOUT_KEY = "ttx_planner_layout_v1"; // global floor-plan
 
-/* ---------- roster store (global, separate key — NOT included in Export) ---------- */
-const ROSTER_KEY = "ttx_planner_roster_v1";
+let MODE = "place";          // place | arrange | chain
+let selTable = null;         // selected table id (place = notes / arrange = editor)
+let chainSel = null;         // first selected table id (chain mode)
+let editingSeat = null;      // roster agency id being edited (or null)
+let showLiaison = localStorage.getItem("ttx_planner_liaison") !== "0";
+
 function loadRoster(){
   try{ const raw = localStorage.getItem(ROSTER_KEY);
-    if(raw){ const a = JSON.parse(raw); if(Array.isArray(a) && a.length) return a; } }catch(e){}
+    if(raw){ const a = JSON.parse(raw); if(Array.isArray(a)) return a; } }catch(e){}
   return JSON.parse(JSON.stringify(DEFAULT_SEATS));
 }
 function saveRoster(){ localStorage.setItem(ROSTER_KEY, JSON.stringify(ROSTER)); }
 let ROSTER = loadRoster();
+
+function loadLayout(){
+  try{ const raw = localStorage.getItem(LAYOUT_KEY);
+    if(raw){ const a = JSON.parse(raw); if(Array.isArray(a) && a.length) return a; } }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_TABLES));
+}
+function saveLayout(){ localStorage.setItem(LAYOUT_KEY, JSON.stringify(LAYOUT)); }
+let LAYOUT = loadLayout();
 
 function load(){
   try{
@@ -306,8 +360,10 @@ function load(){
   return {scenarios:[starterScenario()], activeId:"sc_demo"};
 }
 function save(){ localStorage.setItem(LS_KEY, JSON.stringify(STORE)); }
+let STORE = load();
 function cur(){ return STORE.scenarios.find(s=>s.id===STORE.activeId) || STORE.scenarios[0]; }
-function uid(p){ return p+"_"+Math.floor(performance.now()*1000).toString(36)+Math.floor(performance.now()).toString(36); }
+let _seq = 0;
+function uid(p){ return p+"_"+(_seq++)+"_"+Math.floor(performance.now()).toString(36); }
 
 /* find which table a seat is placed on (or null) */
 function seatTable(seatId){
@@ -317,7 +373,6 @@ function seatTable(seatId){
 }
 function placeSeat(seatId, tableId){
   const pl = cur().placements;
-  // remove from any existing table
   for(const tid in pl){ pl[tid] = (pl[tid]||[]).filter(x=>x!==seatId); }
   if(!pl[tableId]) pl[tableId] = [];
   pl[tableId].push(seatId);
@@ -326,7 +381,7 @@ function placeSeat(seatId, tableId){
 function removeSeat(seatId){
   const pl = cur().placements;
   for(const tid in pl){ pl[tid] = (pl[tid]||[]).filter(x=>x!==seatId); }
-  save(); render();   // chain is table-level, so it stays valid
+  save(); render();
 }
 
 /* ---------- roster CRUD (global; affects every scenario) ---------- */
@@ -353,18 +408,80 @@ function saveSeatEdit(id, patch){
   s.th = patch.th; s.freq = patch.freq; s.net = patch.net;
   saveRoster(); editingSeat = null; render();
 }
+function clearRoster(){
+  let count = 0;
+  STORE.scenarios.forEach(sc=>{ for(const tid in sc.placements){ count += (sc.placements[tid]||[]).length; } });
+  const msg = `ล้างหน่วยงานทั้งหมด (${ROSTER.length} หน่วยงาน)?`
+    + (count? `\nจะถูกเอาออกจากโต๊ะรวม ${count} จุดในทุกฉาก` : "")
+    + `\n(กด ↺ เพื่อคืนค่าชุดเริ่มต้นภายหลังได้)`;
+  if(!confirm(msg)) return;
+  ROSTER = []; saveRoster();
+  STORE.scenarios.forEach(sc=>{ for(const tid in sc.placements){ sc.placements[tid] = []; } });
+  save(); editingSeat = null; render();
+}
 function resetRoster(){
   if(!confirm("คืนค่ารายชื่อหน่วยงานเป็นค่าเริ่มต้น (20 หน่วยงาน)?\nหน่วยงานที่เพิ่ม/แก้ไขเองจะหายไป")) return;
   ROSTER = JSON.parse(JSON.stringify(DEFAULT_SEATS)); saveRoster();
-  const ids = new Set(ROSTER.map(s=>s.id));   // drop placements pointing at removed custom agencies
+  const ids = new Set(ROSTER.map(s=>s.id));
   STORE.scenarios.forEach(sc=>{ for(const tid in sc.placements){ sc.placements[tid] = (sc.placements[tid]||[]).filter(x=>ids.has(x)); } });
   save(); editingSeat = null; render();
+}
+
+/* ---------- table CRUD (global floor-plan) ---------- */
+function addTable(){
+  const t = {id:uid("tbl"), type:"table", x:snap(40), y:snap(140), w:158, h:120, rot:0,
+             net:"command", freq:"", ttl:"โต๊ะใหม่", sub:""};
+  LAYOUT.push(t); saveLayout(); selTable = t.id; render();
+}
+function deleteTable(id){
+  const t = tableById(id); if(!t) return;
+  let seated = 0;
+  STORE.scenarios.forEach(sc=>{ seated += (sc.placements[id]||[]).length; });
+  const msg = `ลบโต๊ะ "${shortTtl(t)}" ?`
+    + (seated? `\nมีหน่วยงานวางอยู่รวม ${seated} จุด — จะถูกเอาออก` : "")
+    + `\nเส้นห่วงโซ่ที่เชื่อมโต๊ะนี้จะถูกลบด้วย`;
+  if(!confirm(msg)) return;
+  LAYOUT = LAYOUT.filter(x=>x.id!==id); saveLayout();
+  STORE.scenarios.forEach(sc=>{
+    delete sc.placements[id];
+    delete sc.notes[id];
+    sc.chain = (sc.chain||[]).filter(h=>h.from!==id && h.to!==id);
+  });
+  save();
+  if(selTable===id) selTable = null;
+  render();
+}
+function saveTableEdit(id, patch){
+  const t = tableById(id); if(!t) return;
+  t.ttl = patch.ttl; t.sub = patch.sub; t.type = patch.type; t.net = patch.net; t.freq = patch.freq;
+  if(!isDrop(t)){            // screen/eval can't hold agencies — evict any seated here
+    STORE.scenarios.forEach(sc=>{ if(sc.placements[id]&&sc.placements[id].length) sc.placements[id]=[]; });
+    save();
+  }
+  saveLayout(); render();
+}
+function rotateTable(id, delta){
+  const t = tableById(id); if(!t) return;
+  t.rot = ((t.rot||0) + delta) % 360; if(t.rot<0) t.rot += 360;
+  saveLayout(); render();
+}
+function resetLayout(){
+  if(!confirm("คืนค่าผังห้องเป็นค่าเริ่มต้น (ผังตามคู่มือ)?\nโต๊ะที่เพิ่ม/ย้าย/หมุนเองจะหายไป")) return;
+  LAYOUT = JSON.parse(JSON.stringify(DEFAULT_TABLES)); saveLayout();
+  const ids = new Set(LAYOUT.map(t=>t.id));
+  STORE.scenarios.forEach(sc=>{
+    for(const tid in sc.placements){ if(!ids.has(tid)) delete sc.placements[tid]; }
+    for(const tid in sc.notes){ if(!ids.has(tid)) delete sc.notes[tid]; }
+    sc.chain = (sc.chain||[]).filter(h=>ids.has(h.from) && ids.has(h.to));
+  });
+  save(); selTable = null; render();
 }
 
 /* chain helpers (table-level) */
 const normF = f => (""+(f||"")).replace(/\s/g,"").toLowerCase();
 function crossBand(a,b){ return normF(a.freq) !== normF(b.freq); }
-function shortTtl(t){ return t.ttl.replace(/^★\s*/,""); }
+function shortTtl(t){ return (t.ttl||"(โต๊ะ)").replace(/^★\s*/,""); }
+const tColor = t => (NETS[t&&t.net]||NETS.command).color;
 
 /* =========================================================================
    RENDER
@@ -386,9 +503,13 @@ function renderScenarioBar(){
 function renderPalette(){
   const wrap = document.getElementById("paletteList");
   let h = `<div class="rosterbar">
-    <button id="btnAddSeat" title="เพิ่มหน่วยงานใหม่">+ เพิ่มหน่วยงาน</button>
-    <button id="btnResetRoster" title="คืนค่ารายชื่อเริ่มต้น">↺</button>
+    <button id="btnAddSeat" class="sm" title="เพิ่มหน่วยงานใหม่">+ เพิ่ม</button>
+    <button id="btnClearRoster" class="sm danger" title="ล้างหน่วยงานทั้งหมด">🗑 ล้างทั้งหมด</button>
+    <button id="btnResetRoster" class="sm" title="คืนค่ารายชื่อเริ่มต้น">↺</button>
   </div>`;
+  if(!ROSTER.length){
+    h += `<div class="rosterempty">ยังไม่มีหน่วยงาน — กด <b>+ เพิ่ม</b> เพื่อสร้างเอง<br>หรือ <b>↺</b> เพื่อคืนชุดเริ่มต้น 20 หน่วยงาน</div>`;
+  }
   for(const net of NET_ORDER){
     const seats = ROSTER.filter(s=>s.net===net);
     if(!seats.length) continue;
@@ -417,22 +538,30 @@ function renderPalette(){
     el.addEventListener("click",e=>{ e.stopPropagation(); removeAgency(el.dataset.rm); });
   });
   document.getElementById("btnAddSeat")?.addEventListener("click", addAgency);
+  document.getElementById("btnClearRoster")?.addEventListener("click", clearRoster);
   document.getElementById("btnResetRoster")?.addEventListener("click", resetRoster);
 }
 
 function renderRoom(){
   const room = document.getElementById("room");
+  room.style.width  = ROOM_W+"px";
+  room.style.height = ROOM_H+"px";
   const pl = cur().placements;
   const chain = cur().chain;
-  room.innerHTML = TABLES.map(tb=>{
-    const isNode = tb.drop;
-    const cls = ["cell", tb.type, tb.full?"full":"",
+  let html = `<div class="roomfront">▲ หน้าห้อง (จอสถานการณ์)</div>`;
+  html += LAYOUT.map(tb=>{
+    const node = isDrop(tb);
+    const cls = ["cell", tb.type,
       (MODE==="place"&&selTable===tb.id?"sel":""),
+      (MODE==="arrange"&&selTable===tb.id?"arrsel":""),
       (MODE==="chain"&&chainSel===tb.id?"chainsel":""),
-      (MODE==="chain"&&isNode&&chain.some(h=>h.from===tb.id||h.to===tb.id)?"chainnode":"")
+      (MODE==="chain"&&node&&chain.some(h=>h.from===tb.id||h.to===tb.id)?"chainnode":"")
     ].join(" ");
+    const style = `left:${tb.x}px; top:${tb.y}px; width:${tb.w}px; height:${tb.h}px;`
+      + (tb.rot? `transform:rotate(${tb.rot}deg);` : "");
     let inner = `<div class="ttl">${esc(tb.ttl)}</div>` + (tb.sub?`<div class="sub">${esc(tb.sub)}</div>`:"");
-    if(isNode){
+    if(MODE==="arrange" && tb.rot){ inner += `<span class="rotbadge">${tb.rot}°</span>`; }
+    if(node){
       if(tb.freq) inner += `<span class="freqtag">📻 ${esc(tb.freq)}</span>`;
       const seats = (pl[tb.id]||[]);
       const liaison = showLiaison
@@ -448,10 +577,16 @@ function renderRoom(){
       const note = (cur().notes[tb.id]||"").trim();
       if(note) inner += `<span class="note-ind" title="${esc(note)}">📝</span>`;
     }
-    return `<div class="${cls}" id="cell-${tb.id}" data-table="${tb.id}" data-drop="${tb.drop?1:0}">${inner}</div>`;
+    const controls = (MODE==="place")
+      ? `<span class="movehandle" title="ลากเพื่อย้ายโต๊ะ">⠿</span><span class="tdel" data-tdel="${tb.id}" title="ลบโต๊ะนี้">✕</span>`
+      : "";
+    return `<div class="${cls}" id="cell-${tb.id}" data-table="${tb.id}" data-drop="${node?1:0}" style="${style}">${controls}${inner}</div>`;
   }).join("");
+  room.innerHTML = html;
 
-  // drop zones + click behaviour
+  if(MODE==="arrange"){ bindArrangeDrag(); return; }
+
+  // place / chain: drop zones + click behaviour
   room.querySelectorAll('[data-drop="1"]').forEach(cell=>{
     const tid = cell.dataset.table;
     cell.addEventListener("dragover",e=>{ e.preventDefault(); cell.classList.add("drop"); });
@@ -462,22 +597,68 @@ function renderRoom(){
       if(id) placeSeat(id, tid);
     });
     cell.addEventListener("click",e=>{
-      if(MODE==="chain"){ onChainClick(tid); return; }   // chain whole tables
+      if(MODE==="chain"){ onChainClick(tid); return; }
       if(e.target.closest(".tok")) return;
-      selTable = tid; render();                            // place mode: pick table for notes
+      selTable = tid; render();
     });
   });
-  // token interactions (place mode only — pointer-events disabled in chain mode via CSS)
   room.querySelectorAll(".tok").forEach(t=>{
     const id = t.dataset.seat;
     t.addEventListener("dragstart",e=> e.dataTransfer.setData("text/seat", id));
     t.querySelector(".x")?.addEventListener("click",e=>{ e.stopPropagation(); removeSeat(id); });
   });
+  if(MODE==="place") bindPlaceHandles();
+}
+
+/* ---------- drag tables (pointer) — used by arrange (whole cell) & place (handle) ---------- */
+let drag = null;
+function startTableDrag(id, cellEl, captureEl, e){
+  if(e.button!==0) return;
+  const t = tableById(id); if(!t) return;
+  drag = {id, el:cellEl, sx:e.clientX, sy:e.clientY, ox:t.x, oy:t.y, moved:false, arrange:(MODE==="arrange")};
+  captureEl.setPointerCapture?.(e.pointerId);
+  e.preventDefault(); e.stopPropagation();
+}
+function onDragMove(e){
+  if(!drag) return;
+  const dx = e.clientX-drag.sx, dy = e.clientY-drag.sy;
+  if(Math.abs(dx)>3 || Math.abs(dy)>3) drag.moved = true;
+  const t = tableById(drag.id); if(!t) return;
+  t.x = clamp(snap(drag.ox+dx), 0, ROOM_W-t.w);
+  t.y = clamp(snap(drag.oy+dy), 0, ROOM_H-t.h);
+  drag.el.style.left = t.x+"px"; drag.el.style.top = t.y+"px";
+  requestAnimationFrame(renderChains);
+}
+function onDragUp(e){
+  if(!drag) return;
+  const moved = drag.moved, id = drag.id, arrange = drag.arrange; drag = null;
+  if(moved){ saveLayout(); requestAnimationFrame(renderChains); }
+  else if(arrange){ selTable = id; render(); }   // arrange: click a table = open its editor
+}
+function bindArrangeDrag(){
+  document.querySelectorAll("#room .cell").forEach(el=>{
+    const id = el.dataset.table;
+    el.addEventListener("pointerdown", e=> startTableDrag(id, el, el, e));
+    el.addEventListener("pointermove", onDragMove);
+    el.addEventListener("pointerup", onDragUp);
+  });
+}
+function bindPlaceHandles(){
+  document.querySelectorAll("#room .movehandle").forEach(h=>{
+    const cell = h.closest(".cell"); const id = cell.dataset.table;
+    h.addEventListener("pointerdown", e=> startTableDrag(id, cell, h, e));
+    h.addEventListener("pointermove", onDragMove);
+    h.addEventListener("pointerup", onDragUp);
+  });
+  document.querySelectorAll("#room .tdel").forEach(b=>{
+    b.addEventListener("pointerdown", e=> e.stopPropagation());
+    b.addEventListener("click", e=>{ e.stopPropagation(); deleteTable(b.dataset.tdel); });
+  });
 }
 
 function onChainClick(tid){
   if(chainSel===null){ chainSel = tid; render(); return; }
-  if(chainSel===tid){ chainSel = null; render(); return; } // click same = cancel
+  if(chainSel===tid){ chainSel = null; render(); return; }
   const exists = cur().chain.some(h=>h.from===chainSel && h.to===tid);
   if(!exists) cur().chain.push({from:chainSel, to:tid});
   chainSel = null; save(); render();
@@ -492,9 +673,8 @@ function renderChains(){
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
   const chain = cur().chain;
-  // build arrowhead markers per net color used + warn colour
   const colors = new Set(["#f5a623"]);
-  chain.forEach(h=>{ const a=tableById(h.from); if(a) colors.add(NETS[a.net].color); });
+  chain.forEach(h=>{ const a=tableById(h.from); if(a) colors.add(tColor(a)); });
   let defs = `<defs>`;
   [...colors].forEach((c,i)=>{
     defs += `<marker id="ah${i}" markerWidth="10" markerHeight="10" refX="8" refY="3.5"
@@ -516,21 +696,19 @@ function renderChains(){
     const a = center(h.from), b = center(h.to);
     if(!a || !b) return;
     const aT = tableById(h.from), bT = tableById(h.to);
+    if(!aT || !bT) return;
     const cross = crossBand(aT,bT);
-    const col = cross ? "#f5a623" : NETS[aT.net].color;
-    const mk = `ah${colorIdx(cross ? "#f5a623" : NETS[aT.net].color)}`;
-    // start/end near the cell edges so the line sits between tables
+    const col = cross ? "#f5a623" : tColor(aT);
+    const mk = `ah${colorIdx(col)}`;
     const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len;
     const ra=Math.min(a.w,a.h)/2+2, rb=Math.min(b.w,b.h)/2+10;
     const x1=a.x+ux*ra, y1=a.y+uy*ra, x2=b.x-ux*rb, y2=b.y-uy*rb;
     body += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="4"
       ${cross?'stroke-dasharray="8 6"':''} marker-end="url(#${mk})"/>`;
-    // seq badge at start
     body += `<circle cx="${x1}" cy="${y1}" r="11" fill="${col}" stroke="#000" stroke-width="2"/>
       <text x="${x1}" y="${y1+4}" text-anchor="middle" class="seqnum" fill="#06210f">${idx+1}</text>`;
-    // freq label at mid
     const mx=(x1+x2)/2, my=(y1+y2)/2;
-    const label = cross ? `⚠ ${aT.freq} → ${bT.freq}` : aT.freq;
+    const label = cross ? `⚠ ${aT.freq} → ${bT.freq}` : (aT.freq||"");
     const w = label.length*6.6+14;
     body += `<rect x="${mx-w/2}" y="${my-11}" width="${w}" height="20" rx="2"
       fill="#0c0e18" stroke="${col}" stroke-width="2"/>
@@ -540,7 +718,7 @@ function renderChains(){
   svg.innerHTML = defs + body;
 }
 
-/* ---------- inspector ---------- */
+/* ---------- inspector: agency editor (left palette ✎) ---------- */
 function seatEditor(){
   const s = seatById(editingSeat);
   if(!s){ editingSeat = null; return ""; }
@@ -556,7 +734,7 @@ function seatEditor(){
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px">
       <button id="edSave">💾 บันทึก</button>
       <button id="edCancel">ยกเลิก</button>
-      <button id="edDel" style="margin-left:auto; border-color:var(--danger); color:var(--danger)">🗑 ลบ</button>
+      <button id="edDel" class="danger" style="margin-left:auto">🗑 ลบ</button>
     </div>
     ${placedHere?`<div class="hint" style="margin-top:8px">ℹ️ หน่วยงานนี้กำลังวางอยู่บนโต๊ะในฉากนี้ — เปลี่ยนชื่อ/คลื่นจะอัปเดตทุกที่</div>`:""}
   </div>`;
@@ -574,9 +752,79 @@ function bindSeatEditor(){
   document.getElementById("edDel")?.addEventListener("click",()=> removeAgency(id));
 }
 
+/* ---------- inspector: table editor (arrange mode) ---------- */
+function tableEditor(){
+  const t = tableById(selTable);
+  if(!t) return arrangeIntro();
+  const tyOpts = TABLE_TYPES.map(o=>`<option value="${o.v}" ${o.v===t.type?"selected":""}>${esc(o.th)}</option>`).join("");
+  const netOpts = NET_ORDER.map(n=>`<option value="${n}" ${n===t.net?"selected":""}>${esc(NETS[n].th)}</option>`).join("");
+  const node = isDrop(t);
+  return `<div class="box"><h3>🧭 แก้ไขโต๊ะ</h3>
+    <label class="flbl">ชื่อโต๊ะ</label>
+    <input type="text" id="tbTtl" class="fld" value="${esc(t.ttl)}">
+    <label class="flbl">บรรทัดรอง (sub)</label>
+    <input type="text" id="tbSub" class="fld" value="${esc(t.sub||"")}" placeholder="คำอธิบายสั้น">
+    <label class="flbl">ชนิดโต๊ะ</label>
+    <select id="tbType" class="fld">${tyOpts}</select>
+    <label class="flbl">กลุ่ม / net (สี + ห่วงโซ่)</label>
+    <select id="tbNet" class="fld" ${node?"":"disabled"}>${netOpts}</select>
+    <label class="flbl">คลื่น / freq</label>
+    <input type="text" id="tbFreq" class="fld" value="${esc(t.freq||"")}" placeholder="เช่น 161.200" ${node?"":"disabled"}>
+    <div class="rotrow">
+      <span class="flbl" style="margin:0">หมุน: <b style="color:var(--ink)">${t.rot||0}°</b></span>
+      <button id="tbRotL" class="sm" title="หมุนซ้าย 90°">⟲ −90</button>
+      <button id="tbRotR" class="sm" title="หมุนขวา 90°">⟳ +90</button>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap">
+      <button id="tbSave">💾 บันทึก</button>
+      <button id="tbDone">เสร็จ</button>
+      <button id="tbDel" class="danger" style="margin-left:auto">🗑 ลบโต๊ะ</button>
+    </div>
+    ${node?"":`<div class="hint" style="margin-top:8px">ℹ️ ชนิด "จอ/ผู้ประเมิน" ไม่รับหน่วยงานและไม่เข้าห่วงโซ่</div>`}
+  </div>` + arrangeTips();
+}
+function arrangeIntro(){
+  return `<div class="box"><h3>🧭 โหมดจัดผังห้อง</h3><div class="hint">
+    • <b>ลากโต๊ะ</b> เพื่อย้าย (สแนปกริด 20px)<br>
+    • <b>คลิกโต๊ะ</b> เพื่อแก้ชื่อ/ชนิด/คลื่น + ปุ่มหมุน 90°<br>
+    • <b>+ เพิ่มโต๊ะ</b> สร้างโต๊ะใหม่ · <b>↺ ผังเริ่มต้น</b> คืนผังตามคู่มือ<br>
+    • ▲ บนสุด = หน้าห้อง (ทิศที่ทุกโต๊ะหันเข้าหา)
+  </div></div>` + arrangeTips();
+}
+function arrangeTips(){
+  return `<div class="box"><h3>โต๊ะ</h3>
+    <div style="display:flex; gap:6px; flex-wrap:wrap">
+      <button id="btnAddTable">+ เพิ่มโต๊ะ</button>
+      <button id="btnResetLayout" class="sm">↺ ผังเริ่มต้น</button>
+    </div></div>` + legendBox();
+}
+function bindTableEditor(){
+  document.getElementById("btnAddTable")?.addEventListener("click", addTable);
+  document.getElementById("btnResetLayout")?.addEventListener("click", resetLayout);
+  const t = tableById(selTable); if(!t) return;
+  const id = t.id;
+  const collect = ()=>({
+    ttl:(document.getElementById("tbTtl").value||"").trim() || "(โต๊ะ)",
+    sub:(document.getElementById("tbSub").value||"").trim(),
+    type:document.getElementById("tbType").value,
+    net:document.getElementById("tbNet").value,
+    freq:(document.getElementById("tbFreq").value||"").trim()
+  });
+  document.getElementById("tbSave")?.addEventListener("click",()=> saveTableEdit(id, collect()));
+  document.getElementById("tbDone")?.addEventListener("click",()=>{ selTable=null; render(); });
+  document.getElementById("tbDel")?.addEventListener("click",()=> deleteTable(id));
+  document.getElementById("tbRotL")?.addEventListener("click",()=>{ saveTableEdit(id, collect()); rotateTable(id,-90); });
+  document.getElementById("tbRotR")?.addEventListener("click",()=>{ saveTableEdit(id, collect()); rotateTable(id, 90); });
+}
+
 function renderInspector(){
   const box = document.getElementById("inspectBody");
   if(editingSeat){ box.innerHTML = seatEditor(); bindSeatEditor(); return; }
+  if(MODE==="arrange"){
+    box.innerHTML = selTable ? tableEditor() : arrangeIntro();
+    bindTableEditor();
+    return;
+  }
   if(MODE==="chain"){
     box.innerHTML = chainInspector();
     bindHopDelete();
@@ -587,16 +835,16 @@ function renderInspector(){
   if(selTable){
     const tb = tableById(selTable);
     h += `<div class="box"><h3>📝 โน้ตโต๊ะ</h3>
-      <div class="hint" style="margin-bottom:6px">${esc(tb.ttl)}</div>
+      <div class="hint" style="margin-bottom:6px">${esc(tb?tb.ttl:"")}</div>
       <textarea id="noteArea" placeholder="พิมพ์โน้ตของโต๊ะนี้…">${esc(cur().notes[selTable]||"")}</textarea></div>`;
   } else {
     h += `<div class="box"><h3>🪑 โหมดจัดโต๊ะ</h3><div class="hint">
       • ลากหน่วยงานจากซ้ายลงโต๊ะ<br>
-      • ลากโทเค็นข้ามโต๊ะเพื่อย้าย<br>
-      • กด ✕ บนโทเค็นเพื่อเอาออก<br>
+      • ลากโทเค็นข้ามโต๊ะเพื่อย้าย · กด ✕ บนโทเค็นเพื่อเอาออก<br>
+      • บนหัวโต๊ะ: จับ <b>⠿</b> (ซ้ายบน) เพื่อ <b>ลากย้ายโต๊ะ</b> · กด <b>✕</b> (ขวาบน) เพื่อ <b>ลบโต๊ะ</b><br>
       • คลิกที่โต๊ะ (พื้นที่ว่าง) เพื่อพิมพ์โน้ต<br>
-      • ในรายชื่อซ้าย กด <b>✎</b> แก้ชื่อ/คลื่น · <b>✕</b> ลบ · <b>+ เพิ่มหน่วยงาน</b><br>
-      • สลับไปโหมด <kbd>ห่วงโซ่</kbd> แล้วคลิกโต๊ะ→โต๊ะ เพื่อต่อเส้นรีเลย์
+      • ในรายชื่อซ้าย กด <b>✎</b> แก้ชื่อ/คลื่น · <b>✕</b> ลบ · <b>+ เพิ่ม</b> / <b>🗑 ล้างทั้งหมด</b><br>
+      • โหมด <kbd>จัดผังห้อง</kbd> เพื่อหมุน/เพิ่มโต๊ะ/แก้ชนิด · <kbd>ห่วงโซ่</kbd> เพื่อต่อเส้นรีเลย์
     </div></div>`;
   }
   h += legendBox();
@@ -605,7 +853,6 @@ function renderInspector(){
   if(ta) ta.addEventListener("input",()=>{ cur().notes[selTable]=ta.value; save(); updateNoteInd(selTable); });
 }
 function updateNoteInd(tid){
-  // light refresh of note indicator without nuking textarea focus
   renderRoom(); requestAnimationFrame(renderChains);
 }
 
@@ -680,11 +927,15 @@ document.getElementById("btnDel").addEventListener("click",()=>{
 function setMode(m){
   MODE=m; chainSel=null; selTable=null; editingSeat=null;
   document.body.classList.toggle("chainmode", m==="chain");
+  document.body.classList.toggle("arrangemode", m==="arrange");
+  document.body.classList.toggle("placemode", m==="place");
   document.getElementById("btnPlace").classList.toggle("on", m==="place");
+  document.getElementById("btnArrange").classList.toggle("on", m==="arrange");
   document.getElementById("btnChain").classList.toggle("on", m==="chain");
   render();
 }
 document.getElementById("btnPlace").addEventListener("click",()=>setMode("place"));
+document.getElementById("btnArrange").addEventListener("click",()=>setMode("arrange"));
 document.getElementById("btnChain").addEventListener("click",()=>setMode("chain"));
 
 const btnLiaison = document.getElementById("btnLiaison");
@@ -697,7 +948,8 @@ btnLiaison.addEventListener("click",()=>{
 });
 
 document.getElementById("btnExport").addEventListener("click",()=>{
-  const blob = new Blob([JSON.stringify(STORE,null,2)], {type:"application/json"});
+  const payload = {scenarios:STORE.scenarios, activeId:STORE.activeId, roster:ROSTER, roomLayout:LAYOUT};
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "ttx-room-planner.json"; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
@@ -710,9 +962,12 @@ document.getElementById("fileIn").addEventListener("change",e=>{
     try{
       const s = JSON.parse(r.result);
       if(!s.scenarios||!s.scenarios.length) throw 0;
-      STORE = s; if(!STORE.activeId) STORE.activeId=STORE.scenarios[0].id;
-      selTable=null; chainSel=null; save(); render();
-      alert("นำเข้าสำเร็จ: "+STORE.scenarios.length+" ฉาก");
+      STORE = {scenarios:s.scenarios, activeId:s.activeId||s.scenarios[0].id};
+      let extra = [];
+      if(Array.isArray(s.roster)){ ROSTER = s.roster; saveRoster(); extra.push("หน่วยงาน"); }
+      if(Array.isArray(s.roomLayout) && s.roomLayout.length){ LAYOUT = s.roomLayout; saveLayout(); extra.push("ผังห้อง"); }
+      selTable=null; chainSel=null; editingSeat=null; save(); render();
+      alert("นำเข้าสำเร็จ: "+STORE.scenarios.length+" ฉาก"+(extra.length?` (+${extra.join(" +")})`:""));
     }catch(err){ alert("ไฟล์ไม่ถูกต้อง"); }
     e.target.value="";
   };
@@ -728,6 +983,7 @@ document.getElementById("palette").addEventListener("drop",e=>{
 });
 
 /* ---------- go ---------- */
+document.body.classList.add("placemode");
 render();
 </script>
 </body>
