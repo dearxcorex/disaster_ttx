@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>บรีฟสถานการณ์ TTX · อุทกภัยนครราชสีมา (พายุวิภา)</title>
+<!--
+  scenario-brief — "บรีฟสถานการณ์ร่วม" (group SITREP briefing, projected)
+  โหมดฉายในห้องฝึก : ผู้ร่วมปฏิบัติอ่าน "รายงานสถานการณ์ (SITREP)" จริง ทีละสถานการณ์ 1→6
+  แล้วอภิปราย "คำถามการฝึก" หลายหน่วยร่วมกัน โดย "แนวทาง/ความคาดหวัง" แสดงเปิดเผย (ไม่ซ่อน).
+  เนื้อหาจาก scenarios/korat-flood-wipha-ttx-msel.md (ปภ. 6 สถานการณ์ · ข้อมูลภัยจริงวิภา).
+  ดูศัพท์ "รูปแบบการส่งมอบการฝึก" ใน CONTEXT.md. ไม่มี AI/backend · ออฟไลน์ได้.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Saira+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9edf2; --panel:#ffffff; --ink:#1a2230; --ink2:#56616f; --line:#d2d9e2;
+  --hdr:#15233a; --hdr2:#22417a; --accent:#1f5fbf; --paper:#fcfdfe;
+  --amber:#d98a00; --amber-bg:#fff6e3; --red:#c5341f; --red-bg:#fdecea; --green:#1f8a4c; --green-bg:#e8f6ee;
+  --shadow:0 1px 3px rgba(20,35,58,.10),0 6px 20px rgba(20,35,58,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Sarabun",system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);
+  font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.cond{font-family:"Saira Condensed","Sarabun",sans-serif}
+
+/* ---------- top bar ---------- */
+header.top{background:linear-gradient(180deg,#15233a,#1f3357);color:#eaf0f8;
+  padding:11px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:30;
+  box-shadow:0 2px 12px rgba(0,0,0,.28)}
+header.top .badge{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;
+  background:#0d1726;border:1px solid #36527f;color:#9fc0f0;padding:3px 9px;border-radius:4px}
+header.top h1{font-size:17px;margin:0;font-weight:700;flex:1;min-width:220px}
+header.top h1 small{display:block;font-weight:400;font-size:12px;color:#9fb2cc}
+header.top select{font-family:inherit;font-size:13px;padding:6px 9px;border-radius:5px;border:1px solid #36527f;
+  background:#0d1726;color:#dce8f7}
+
+/* ---------- severity strip ---------- */
+.sevstrip{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);
+  font-family:"Saira Condensed",sans-serif;font-weight:700;letter-spacing:.6px;font-size:16px;
+  position:sticky;top:55px;z-index:20}
+.sevstrip.amber{background:var(--amber-bg);color:#7a4e00;border-left:7px solid var(--amber)}
+.sevstrip.red{background:var(--red-bg);color:#7d1d11;border-left:7px solid var(--red)}
+.sevstrip.green{background:var(--green-bg);color:#155f34;border-left:7px solid var(--green)}
+.sevstrip .clock{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink2);font-weight:600;font-size:14px}
+
+/* ---------- stepper ---------- */
+.stepper{display:flex;gap:7px;padding:11px 20px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line)}
+.step{flex:0 0 auto;min-width:42px;height:42px;border-radius:9px;border:1.5px solid var(--line);
+  background:#f6f8fb;color:var(--ink2);font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:17px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:.12s}
+.step:hover{border-color:var(--accent)}
+.step .pf{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.step.amber .pf{background:var(--amber)} .step.red .pf{background:var(--red)} .step.green .pf{background:var(--green)}
+.step.active{background:var(--hdr);color:#fff;border-color:var(--hdr)}
+
+/* ---------- layout: single column ---------- */
+.wrap{max-width:880px;margin:0 auto;padding:22px 18px 8px}
+.toolsrow{max-width:880px;margin:0 auto;padding:12px 18px 0;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.toolsrow .hint{font-size:13px;color:var(--ink2);flex:1;min-width:200px}
+.premise{max-width:880px;margin:11px auto 0;padding:10px 16px;background:#fff6e3;border:1px solid #e8cf8f;
+  border-left:5px solid var(--amber);border-radius:8px;font-size:14px;color:#6b4a00;line-height:1.6}
+.premise b{color:#5a3d00}
+
+/* ---------- SITREP report card ---------- */
+.sitrep{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+  overflow:hidden;margin-bottom:20px}
+.sitrep .rephead{padding:14px 20px;border-bottom:2px solid var(--hdr);background:#f3f6fa;
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.sitrep .rephead .doc{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;
+  color:var(--ink2);width:100%}
+.sitrep .rephead .title{font-size:22px;font-weight:700;color:var(--hdr);flex:1;min-width:240px;line-height:1.3}
+.sitrep .rephead .sev{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:14px;padding:4px 12px;
+  border-radius:6px;letter-spacing:.5px;white-space:nowrap}
+.sev.amber{background:var(--amber-bg);color:#7a4e00;border:1px solid var(--amber)}
+.sev.red{background:var(--red-bg);color:#7d1d11;border:1px solid var(--red)}
+.sev.green{background:var(--green-bg);color:#155f34;border:1px solid var(--green)}
+.sitrep .repmeta{padding:9px 20px;font-size:13.5px;color:var(--ink2);border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:4px 20px;background:#fafcfe}
+.sitrep .repmeta b{color:var(--ink);font-weight:600}
+.sitrep .narr{padding:16px 20px;font-size:17.5px;line-height:1.85}
+.sitrep .narr .lead{font-family:"Saira Condensed",sans-serif;letter-spacing:.6px;font-size:12.5px;color:var(--ink2);
+  text-transform:uppercase;display:block;margin-bottom:5px}
+
+/* impact grid */
+.impact{padding:4px 20px 18px}
+.impact h4{font-family:"Saira Condensed",sans-serif;letter-spacing:.8px;font-size:12.5px;color:var(--ink2);
+  margin:6px 0 9px;text-transform:uppercase}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.icell{background:#fff;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;padding:9px 12px}
+.icell .v{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:21px;color:var(--hdr);line-height:1.15}
+.icell .k{font-size:12.5px;color:var(--ink2)}
+.impact.amber .icell{border-left-color:var(--amber)} .impact.green .icell{border-left-color:var(--green)}
+.impact .note{font-size:14.5px;color:var(--ink2);font-style:italic}
+
+/* on-air station broadcast (real message) */
+.broadcast{border-radius:12px;overflow:hidden;border:1px solid #1d2b16;box-shadow:var(--shadow);margin-bottom:18px}
+.broadcast .bh{background:#15233a;color:#cfe9d6;font-family:"Saira Condensed",sans-serif;font-weight:700;
+  letter-spacing:.6px;font-size:14px;padding:10px 17px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.broadcast .bh .lvl{margin-left:auto;font-size:12.5px;color:#7fd6a0;font-weight:600;letter-spacing:.3px}
+.broadcast .bb{background:#0f1d12;color:#d8efde;padding:15px 18px;font-size:17px;line-height:1.9;
+  border-left:5px solid var(--green)}
+@media print{.broadcast .bb{color:#123;background:#eef7f0} .broadcast .bh{color:#123;background:#dceee0}}
+.bmeta{background:#0d1726;color:#9fc0d8;font-size:13px;line-height:1.7;padding:9px 18px;border-top:1px solid #243a5a}
+.bmeta b{color:#cfe0f2}
+@media print{.bmeta{color:#234;background:#eef2f7}}
+
+/* objectives + participation matrix */
+.objbox,.mtxbox{max-width:880px;margin:11px auto 0;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.objbox>summary,.mtxbox>summary{cursor:pointer;list-style:none;padding:11px 18px;font-family:"Saira Condensed",sans-serif;
+  font-weight:700;letter-spacing:.6px;font-size:14px;color:var(--hdr2);background:#eef3f9;border-bottom:1px solid var(--line)}
+.objbox>summary::-webkit-details-marker,.mtxbox>summary::-webkit-details-marker{display:none}
+.objbox ol{margin:0;padding:12px 22px 14px 40px;font-size:15.5px;line-height:1.72}
+.objbox li{margin-bottom:6px}
+.mtxwrap{overflow-x:auto;padding:6px}
+table.mtx{border-collapse:collapse;font-size:13px;width:100%;min-width:560px}
+table.mtx th,table.mtx td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+table.mtx th:first-child,table.mtx td:first-child{text-align:left;white-space:nowrap}
+table.mtx thead th{background:#eef3f9;color:var(--hdr2);font-family:"Saira Condensed",sans-serif;position:sticky;top:0}
+table.mtx td.y{color:var(--green);font-weight:700}
+table.mtx tbody tr:nth-child(even){background:#fafcfe}
+.mtxnote{font-size:12.5px;color:var(--ink2);padding:0 12px 10px}
+
+/* ---------- discussion block ---------- */
+.disc{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+  overflow:hidden;margin-bottom:18px}
+.disc>h2{margin:0;font-size:14px;font-family:"Saira Condensed",sans-serif;letter-spacing:1px;font-weight:700;
+  padding:11px 18px;background:#eef3f9;border-bottom:1px solid var(--line);color:var(--hdr2,#22417a);
+  display:flex;align-items:center;gap:8px}
+.qitem{padding:15px 18px;border-bottom:1px solid #eef2f6}
+.qitem:last-child{border-bottom:none}
+.qhead{display:flex;gap:10px;align-items:flex-start;font-size:17px;font-weight:600;line-height:1.6}
+.qno{font-family:"Saira Condensed",sans-serif;font-weight:700;color:#fff;background:var(--hdr);
+  border-radius:6px;min-width:34px;height:28px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:14px;flex:0 0 auto;margin-top:2px}
+.guide{margin:10px 0 0 44px;background:var(--green-bg);border:1px solid #b6e0c6;border-left:4px solid var(--green);
+  border-radius:8px;padding:11px 14px;font-size:15.5px;line-height:1.72}
+.guide .lbl{font-family:"Saira Condensed",sans-serif;letter-spacing:.6px;font-size:12px;font-weight:700;
+  color:#155f34;text-transform:uppercase;display:block;margin-bottom:4px}
+.guide strong{color:#155f34}
+.guide .qpts{margin:8px 0 0;padding-left:20px}
+.guide .qpts li{margin-bottom:3px}
+.qref{margin:8px 0 0 44px;font-size:13px;color:var(--ink2);font-style:italic;line-height:1.5}
+.qunits{margin:9px 0 2px 44px;display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.qunits .ul b{font-family:"Saira Condensed",sans-serif;letter-spacing:.3px;color:var(--ink2);
+  font-weight:700;margin-right:5px;white-space:nowrap}
+.qunits .chip{margin:2px 4px 0 0;display:inline-block}
+.chip.pri{background:var(--green-bg);border-color:#b6e0c6;color:#155f34;font-weight:600}
+
+/* agencies */
+.agencies{padding:13px 18px 16px}
+.agencies h4{font-family:"Saira Condensed",sans-serif;letter-spacing:.8px;font-size:12.5px;color:var(--ink2);
+  margin:0 0 8px;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13.5px;padding:4px 10px;border-radius:6px;background:#eef3f9;border:1px solid #dbe5f0;color:#22417a}
+
+/* nav */
+.nav{max-width:880px;margin:0 auto;padding:2px 18px 30px;display:flex;align-items:center;gap:10px}
+.btn{font-family:"Saira Condensed",sans-serif;font-weight:700;letter-spacing:.6px;font-size:15px;
+  padding:11px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;transition:.12s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--hdr);color:#fff;border-color:var(--hdr)} .btn.primary:hover{background:#1f3357;color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.nav .spacer{flex:1}
+
+@media print{
+  header.top,.stepper,.nav,.toolsrow{display:none!important}
+  body{background:#fff;font-size:13px} .wrap{max-width:none;padding:0}
+  .sitrep,.disc{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+}
+@media(max-width:560px){.sitrep .narr{font-size:16px} .qhead{font-size:16px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="badge">TTX · บรีฟสถานการณ์</span>
+  <h1>รายงานสถานการณ์ฝึก (TTX)
+    <small>โหมดบรีฟร่วม · ฉายในห้องประชุม · อภิปรายหลายหน่วย · แนวทางแสดงเปิดเผย</small></h1>
+  <select id="scenarioSel" title="เลือกสถานการณ์"></select>
+</header>
+
+<div class="sevstrip" id="sevStrip">
+  <span id="sevLabel">—</span>
+  <span class="clock" id="progClock"></span>
+</div>
+
+<div class="stepper" id="stepper"></div>
+
+<div class="toolsrow">
+  <span class="hint">ฉายให้ที่ประชุมอ่าน “รายงานสถานการณ์” → อภิปราย “คำถามการฝึก” ร่วมกัน → “แนวทาง” แสดงไว้เพื่อชี้ทิศการอภิปราย → กด ▶ ไปสถานการณ์ถัดไป</span>
+  <button class="btn" id="btnPrint">🖨 พิมพ์ / PDF</button>
+  <button class="btn" id="btnExport">⬇ ดาวน์โหลด (.md)</button>
+</div>
+
+<div class="premise">📌 <b>เงื่อนไขการฝึก:</b> การจัดโต๊ะมี <b>ศูนย์บัญชาการเหตุการณ์ (ศบก.) จัดตั้งและพร้อมปฏิบัติการอยู่แล้ว</b> ทุกหน่วยเข้าประจำที่ตามผัง — โจทย์เน้น <b>การปฏิบัติจาก ศบก. ที่พร้อม</b> ไม่ใช่ขั้นตอนการจัดตั้ง</div>
+
+<details class="objbox" id="objBox" open><summary>🎯 วัตถุประสงค์การฝึก (Exercise Objectives)</summary><ol id="objList"></ol></details>
+<details class="mtxbox" id="mtxBox"><summary>👥 ตารางการมีส่วนร่วม (Participation Matrix) — ทุกหน่วยปฏิบัติ ≥ 1 สถานการณ์</summary><div class="mtxwrap" id="mtxWrap"></div><div class="mtxnote">✓ = หน่วยนั้นมีบทบาทในสถานการณ์นั้น · สถานการณ์ 6 (AAR) = ทุกหน่วยร่วมถอดบทเรียน</div></details>
+
+<main class="wrap" id="main"></main>
+
+<div class="nav">
+  <button class="btn" id="btnPrev">◀ สถานการณ์ก่อนหน้า</button>
+  <span class="spacer"></span>
+  <button class="btn primary" id="btnNext">สถานการณ์ถัดไป ▶</button>
+</div>
+
+<script>
+/* ============================================================
+   ข้อมูล SITREP (ฝังจาก scenarios/korat-flood-wipha-ttx-msel.md)
+   ============================================================ */
+const SCENARIOS = {
+  "korat-wipha":{
+    name:"อุทกภัยนครราชสีมา (พายุวิภา) — ฝึก TTX 6 สถานการณ์",
+    place:"จังหวัดนครราชสีมา · พายุโซนร้อน “วิภา” · 30 ก.ค. – ต้น ส.ค. 2568",
+    objectives:[
+      "ตรวจสอบสายการบังคับบัญชาใน ศบก. จังหวัด และการส่งต่อข้อมูลเตือนภัยจนถึงประชาชน",
+      "ฝึกการตัดสินใจ “สองท่อขนาน” — CBS (มือถือ) + บังคับ Re-broadcast วิทยุ — ให้เป็น “สารชุดเดียว” ออกพร้อมกันภายใน 15 นาที",
+      "ทดสอบช่องทางสื่อสารสำรองและการคุมคลื่นชั่วคราว เมื่อเสาส่ง/โครงข่ายหลักล่ม",
+      "ฝึกบทบาทเฉพาะของ กสทช. — สั่งบังคับเชื่อมสัญญาณ จัดสรร/เคลียร์คลื่น เฝ้าระวังการรบกวน-แอบอ้างคลื่น และคืนคลื่นเมื่อยุติ",
+      "ประเมินการประสานข้ามหน่วยและเก็บบทเรียน (AAR) เพื่อปรับปรุงแผนเผชิญเหตุ"
+    ],
+    items:[
+      {
+        n:1, phase:"amber", phaseLabel:"🟡 เฝ้าระวัง", title:"อุตุฯ เตือนภัย — ศูนย์บัญชาการเหตุการณ์จังหวัดเข้าปฏิบัติการ",
+        time:"30 ก.ค. 2568 · 09:00 น.", unit:"กรมอุตุนิยมวิทยา / กอปภ.จ.นครราชสีมา", refno:"สถานการณ์ที่ 1",
+        narr:"กรมอุตุนิยมวิทยาออกประกาศ (30 ก.ค. 2568): พายุโซนร้อน “วิภา” อ่อนกำลังเป็นดีเปรสชัน เวลา 04.00 น. ปกคลุมแขวงเชียงขวาง สปป.ลาว (ห่าง จ.น่าน ทางตะวันออก ~180 กม.) อิทธิพลพายุร่วมกับมรสุมตะวันตกเฉียงใต้กำลังแรง จะทำให้ <b>31 ก.ค. – 2 ส.ค. 2568</b> ภาคอีสานตอนล่าง <b>โดยเฉพาะนครราชสีมา</b> มีฝนตกหนักถึงหนักมาก เสี่ยงน้ำท่วมฉับพลัน น้ำล้นตลิ่ง และน้ำป่าไหลหลาก โดยเฉพาะพื้นที่ลาดเชิงเขาและที่ลุ่มริมลำตะคอง — <b>ศูนย์บัญชาการเหตุการณ์จังหวัด (ศบก.) จัดตั้งและพร้อมปฏิบัติการแล้ว</b> ทุกหน่วยเข้าประจำที่ตามผังการจัดโต๊ะ พร้อมรับสถานการณ์",
+        impact:[{k:"พื้นที่เฝ้าระวัง",v:"ลุ่มลำตะคอง"},{k:"ช่วงฝนคาดการณ์",v:"31 ก.ค.–2 ส.ค."},{k:"ระดับเตือน",v:"เฝ้าระวัง"}],
+        impactNote:"ระยะเฝ้าระวัง — ยังไม่มีผลกระทบจริง · ศบก. เปิดปฏิบัติการแล้ว",
+        broadcast:{level:"🟡 ประกาศเฝ้าระวัง — สวท.นครราชสีมา อ่านในผังรายการปกติ (ยังไม่บังคับเชื่อมสัญญาณ)",
+          radio:"“ข้อความต่อไปนี้คือการฝึกซ้อม ไม่ใช่สถานการณ์จริง — ประกาศ ณ วันที่ 30 กรกฎาคม 2568 เวลา 09.30 น. กอ.ปภ.จ.นครราชสีมา ขอเรียนพี่น้องประชาชนทราบว่า ระยะนี้มีฝนตกในพื้นที่จากอิทธิพลพายุ “วิภา” และหน่วยงานกำลังติดตามสถานการณ์น้ำในลุ่มลำตะคองอย่างใกล้ชิด ขณะนี้ยังเป็นภาวะปกติ ขอให้ทุกท่านใช้ชีวิตได้ตามปกติ เพียงขอให้ติดตามข่าวสารจากทางราชการอย่างใกล้ชิด และตรวจสอบเส้นทางสัญจรในพื้นที่ลุ่มต่ำไว้ล่วงหน้า หากสถานการณ์เปลี่ยนแปลง ทางจังหวัดจะประกาศแจ้งให้ทราบทางสถานีนี้และช่องทางของทางราชการเป็นลำดับต่อไป สอบถามข้อมูลเพิ่มเติม สายด่วน ปภ. 1784 ทั้งนี้ขอให้รับข้อมูลจากแหล่งทางการเท่านั้น”",
+          meta:{stations:"สวท.นครราชสีมา อ่านในผังปกติ (ยังไม่บังคับเชื่อมสัญญาณ)", repeat:"อ่านทุก 1 ชั่วโมง หรือเมื่อมีข้อมูลใหม่", contact:"สายด่วน ปภ. 1784"}},
+        questions:[
+          {q:"เมื่อ <b>ศบก. จังหวัดเปิดปฏิบัติการแล้ว</b> มีการ <b>ตรวจสอบข้อมูล ประเมินความเสี่ยง และแจ้งเตือนภัย</b> อย่างไร และสายการบังคับบัญชาของแต่ละหน่วยใน ศบก. เป็นอย่างไร",
+           ref:"คู่มือบัญชาการเหตุการณ์สำหรับผู้ว่าราชการจังหวัด กรณีอุทกภัย ระยะที่ 1 (ก่อนเกิดภัย) · แผนเผชิญเหตุอุทกภัยจังหวัด",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายแนวทางการเตรียมพร้อมตามแผนเผชิญเหตุได้ อาทิ",
+           pts:["การติดตามเฝ้าระวังและแจ้งเตือน","สถานการณ์น้ำและการบริหารจัดการน้ำในพื้นที่","การอพยพประชาชน","การจัดเตรียมระบบบริหารศูนย์พักพิง","การบัญชาการ ควบคุมสถานการณ์ และสายการบังคับบัญชาใน ศบก."],
+           lead:["ผู้ว่าฯ/ผอ.จังหวัด","กรมอุตุนิยมวิทยา","ชลประทาน/โครงการลำตะคอง","ปภ.จังหวัด (เลขาฯ ศบก.)"],
+           support:["อำเภอ","หน่วยงานที่เกี่ยวข้อง"]},
+          {q:"จังหวัดมี <b>โครงสร้างการแจ้งเตือนภัย</b> ระดับจังหวัด/อำเภอ/อปท. รูปแบบ ขั้นตอน และอุปกรณ์ของหน่วยใดบ้าง และใครเป็น <b>เจ้าของแต่ละช่อง</b>",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (ด้านการแจ้งเตือนภัย) · ผังข่ายสื่อสาร / SOP One Message",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายขั้นตอน/วิธีการ/เครื่องมือแจ้งเตือนแต่ละระดับ (จังหวัด → อปท./หมู่บ้าน/ชุมชน → ประชาชน) ได้ อาทิ",
+           pts:["วิทยุกระจายเสียง/สวท. และการบังคับเชื่อมสัญญาณ (Re-broadcast)","CBS มือถือ (ปภ./CBE → telco/CBC → เครื่องลูกข่าย)","หอเตือนภัย ปภ. · เสียงตามสาย · กำนัน/ผญบ.","เจ้าของและผู้สั่งของแต่ละช่อง เพื่อออก “สารชุดเดียวหลายช่อง”"],
+           lead:["ปภ.จังหวัด","กสทช.ภาค","สวท.นครราชสีมา","ประชาสัมพันธ์จังหวัด"],
+           support:["ผู้ให้บริการมือถือ (telco)","อปท.","อำเภอ"]},
+          {q:"<b>หอเตือนภัย ปภ.</b> ที่มีในพื้นที่ ใครเป็นผู้มีอำนาจอนุมัติให้กดสัญญาณแจ้งเหตุด่วน และมีขั้นตอนยืนยันอย่างไร",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (ด้านการแจ้งเตือนภัย)",
+           g:"ผู้ร่วมปฏิบัติสามารถบอกตำแหน่งหอเตือนภัยในพื้นที่ และอธิบายกระบวนการกดสัญญาณได้ อาทิ",
+           pts:["ตำแหน่งหอเตือนภัยในพื้นที่","ผู้มีอำนาจอนุมัติและสายอนุมัติ","ขั้นตอนยืนยันก่อนกด — เตือนทันแต่ไม่ทำให้ตื่นตระหนกก่อนเวลา"],
+           lead:["ปภ.จังหวัด"],
+           support:["อำเภอ","อปท."]},
+          {q:"กรณี <b>เขื่อน/อ่างเก็บน้ำ (เช่น ท้ายเขื่อนลำตะคอง)</b> จำเป็นต้องเร่งระบายน้ำฉับพลัน ได้กำหนด <b>แผนรองรับและการแจ้งเตือนท้ายน้ำ</b> ไว้อย่างไร",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (การป้องกันและลดผลกระทบ)",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายได้ อาทิ",
+           pts:["หน่วยรับผิดชอบและการตรวจสอบความมั่นคงของเขื่อน/อ่าง","ทิศทางน้ำไหล ระยะเวลาการไหล และพื้นที่/สถานที่สำคัญที่จะได้รับผลกระทบ","การแจ้งเตือนชุมชนท้ายน้ำล่วงหน้าก่อนเร่งระบาย (ผ่านวิทยุ/CBS/หอเตือนภัย)"],
+           lead:["ชลประทาน/โครงการลำตะคอง"],
+           support:["อำเภอ","อปท.","ปภ.จังหวัด"]}
+        ],
+        agencies:["ผู้ว่าฯ/ผอ.จังหวัด","ปภ.","ฝ่ายปกครอง","สาธารณสุข","ทภ.2","สวท.นครราชสีมา","หน่วยจัดการน้ำ"]
+      },
+      {
+        n:2, phase:"amber", phaseLabel:"🟡 เฝ้าระวัง", title:"สื่อ/ข่าวลือ “เหมือนปี 53” — ตั้งศูนย์ข้อมูลข่าวสารร่วม (JIC)",
+        time:"31 ก.ค. 2568 · 10:00 น.", unit:"สำนักงานประชาสัมพันธ์จังหวัด / กอปภ.จ.", refno:"สถานการณ์ที่ 2",
+        narr:"สื่อมวลชนเริ่มรายงานข่าว ประชาชนหลายพื้นที่กังวล มีการแชร์/โพสต์บนโซเชียล (เฟซบุ๊ก/X) เปรียบเทียบกับ <b>มหาอุทกภัยปี 2553</b> และตั้งคำถามว่าจังหวัดและหน่วยงานเตรียมพร้อมรับมืออย่างไร เริ่มมีข่าวลือคลาดเคลื่อนปะปนในกระแส",
+        impact:[{k:"สถานะ",v:"ข่าวลือเพิ่มขึ้น"},{k:"ความเสี่ยง",v:"สับสน/ตื่นตระหนก"}],
+        impactNote:"",
+        questions:[
+          {q:"ศบก. มีภารกิจด้าน <b>ประชาสัมพันธ์</b> ที่ต้องดำเนินการอย่างไรบ้าง และใครเป็น <b>เจ้าของสาร (one voice)</b>",
+           ref:"คู่มือบัญชาการเหตุการณ์ฯ กรณีอุทกภัย (การประชาสัมพันธ์ในภาวะวิกฤต) · แผนเผชิญเหตุอุทกภัยจังหวัด",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายแนวทางประชาสัมพันธ์ในภาวะวิกฤตได้ อาทิ",
+           pts:["ประชาสัมพันธ์จังหวัดเป็นเจ้าของสารเพียงเสียงเดียว (one voice)","กระจายสารชุดเดียวกันทุกช่อง (สวท. · วิทยุท้องถิ่น · อุปกรณ์เตือนภัย ปภ. · โซเชียลทางการ)","มอบหมายเจ้าหน้าที่ติดตามข่าว/ข่าวลือต่อเนื่อง"],
+           lead:["ผู้ว่าฯ/ผอ.จังหวัด","ประชาสัมพันธ์จังหวัด (หัวหน้าศูนย์ JIC)"],
+           support:["ปภ.จังหวัด (เลขาฯ/ประสานงาน)","สวท.นครราชสีมา","วิทยุท้องถิ่น"]},
+          {q:"มีการเตรียมพร้อมด้านสื่อสาร–ประชาสัมพันธ์ และตั้ง <b>ศูนย์ข้อมูลข่าวสารร่วม (JIC)</b> ทั้งด้านแผน/บุคลากร/ฐานข้อมูล/การประสานงาน อย่างไร",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด · คู่มือการปฏิบัติงานศูนย์ข้อมูลข่าวสารร่วม (JIC) พ.ศ. 2562",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายการเตรียมตั้ง JIC ได้ อาทิ",
+           pts:["โครงสร้างศูนย์ JIC และผู้ทำหน้าที่ PIO/โฆษก","รายชื่อหน่วย/สื่อมวลชน/ช่องทางโซเชียลที่ต้องประสาน","ฐานข้อมูล อุปกรณ์ และการออกสารชุดแรกเร็วเพื่อตัดวงจรข่าวลือ","การประสานตำรวจกรณีข่าวปลอมที่กระทบความปลอดภัย"],
+           lead:["ประชาสัมพันธ์จังหวัด (หัวหน้าศูนย์ JIC)"],
+           support:["ปภ.จังหวัด (เลขาฯ/ประสานงาน)","ตำรวจ"]}
+        ],
+        agencies:["ประชาสัมพันธ์จังหวัด","ปภ./NDWC","สวท.นครราชสีมา","วิทยุท้องถิ่น","ตำรวจ"]
+      },
+      {
+        n:3, phase:"red", phaseLabel:"🔴 วิกฤต", title:"ฝนตกหนัก น้ำท่วม 4 อำเภอ และระบบสื่อสารขัดข้อง",
+        time:"1 ส.ค. 2568 · 13:30 น.", unit:"กอปภ.จ.นครราชสีมา", refno:"สถานการณ์ที่ 3 (จุดวิกฤต)",
+        narr:"เกิดฝนตกหนักต่อเนื่องในพื้นที่นครราชสีมา <b>ปริมาณฝนสูงสุดวัดได้ 125 มิลลิเมตร</b> มวลน้ำท้ายเขื่อนลำตะคองและน้ำหลากเอ่อล้นตลิ่งเข้าท่วมที่ลุ่มริมน้ำเป็นวงกว้าง ในเขตเมืองน้ำล้นตลิ่งลำตะคองช่วงตัวเมือง ท่วม <b>ชุมชนมิตรภาพ ซอย 4–6 ต.ในเมือง</b> ลึก 1–1.5 ม. <b>เสาส่งสัญญาณโทรคมนาคมบางจุดถูกน้ำท่วม/เสียหาย</b> ทำให้สัญญาณมือถือและอินเทอร์เน็ตขัดข้องเป็นวงกว้าง ประชาชนกลุ่มเปราะบาง (ผู้ป่วยติดเตียง/ผู้สูงอายุ/เด็กเล็ก) ต้องอพยพท่ามกลางฝนที่ยังตกต่อเนื่อง",
+        impact:[{k:"อำเภอได้รับผลกระทบ",v:"4"},{k:"ตำบล",v:"35"},{k:"หมู่บ้าน",v:"105"},{k:"ชุมชน",v:"25"},{k:"ครัวเรือนเดือดร้อน",v:"49,900"},{k:"ผู้เสียชีวิต",v:"3"},{k:"ระดับน้ำในเมือง",v:"ลึก 1–1.5 ม."},{k:"โครงข่ายมือถือ",v:"ขัดข้องวงกว้าง"}],
+        impactNote:"",
+        broadcast:{level:"🔴 ประกาศวิกฤต/อพยพ — บังคับเชื่อมสัญญาณ (Re-broadcast) ทุกสถานีในจังหวัด จาก สวท.นครราชสีมา",
+          radio:"“ข้อความต่อไปนี้คือการฝึกซ้อม ไม่ใช่สถานการณ์จริง — ประกาศ ณ วันที่ 1 สิงหาคม 2568 เวลา 13.45 น. ประกาศจาก กอ.ปภ.จ.นครราชสีมา ขณะนี้น้ำในลำตะคองช่วงตัวเมืองเอ่อล้นเข้าสู่พื้นที่ลุ่มต่ำ เพื่อความปลอดภัยของพี่น้องประชาชน ขอเชิญผู้ที่อาศัยในชุมชนมิตรภาพ ซอย 4 ถึง 6 ตำบลในเมือง อำเภอเมืองนครราชสีมา และพื้นที่ลุ่มต่ำในอำเภอเฉลิมพระเกียรติ โนนสูง และพิมาย เคลื่อนย้ายไปยังศูนย์พักพิงที่องค์กรปกครองส่วนท้องถิ่นจัดเตรียมไว้ โดยเดินทางอย่างสงบและเป็นลำดับ นำเฉพาะของใช้จำเป็นและยาประจำตัวติดตัวไป มีเจ้าหน้าที่และอาสาสมัครพร้อมดูแลตลอดเส้นทาง หากต้องการความช่วยเหลือ โทรสายด่วน ปภ. 1784 หรือการแพทย์ฉุกเฉิน 1669”",
+          meta:{stations:"บังคับเชื่อมสัญญาณ (Re-broadcast) ทุกสถานี FM/AM ในจังหวัด · ต้นทางสัญญาณ สวท.นครราชสีมา · ออกขนานกับ CBS มือถือ", repeat:"อ่านทุก 15 นาที จนกว่าจะมีประกาศเปลี่ยนแปลง", contact:"สายด่วน ปภ. 1784 · การแพทย์ฉุกเฉิน 1669"}},
+        questions:[
+          {q:"ศบก. มีแนวทางการเข้าช่วยเหลือประชาชนในพื้นที่ประสบภัยช่วง <b>24/48/72 ชั่วโมงแรก</b> อย่างไร",
+           ref:"คู่มือบัญชาการเหตุการณ์ฯ กรณีอุทกภัย (การจัดการในภาวะฉุกเฉิน) · แผนเผชิญเหตุอุทกภัยจังหวัด",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายการจัดการในภาวะฉุกเฉินได้ อาทิ",
+           pts:["จัดลำดับความสำคัญ: 24-48 ชม.แรก ค้นหา-กู้ภัย-รักษาผู้บาดเจ็บ; 48-72 ชม. การสงเคราะห์เบื้องต้น; 72 ชม.ขึ้นไป บริหารศูนย์พักพิง","การแบ่งมอบพื้นที่และจัดการทรัพยากรที่ระดมเข้ามา","การจัดตั้งศูนย์บัญชาการ ณ จุดเกิดเหตุ (ICP) ตามข้อสั่งการ ศบก."],
+           lead:["ปภ.จังหวัด","ฝ่ายปกครอง","มูลนิธิ","ตำรวจ","ทภ.2"],
+           support:["อำเภอ","อปท."]},
+          {q:"เมื่อ <b>โครงข่ายมือถือ/อินเทอร์เน็ตล่ม</b> จะส่งคำเตือนถึงประชาชนให้ <b>ทันและทั่วถึง</b> ได้อย่างไร และมีช่องทางสำรองอะไรบ้าง",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (ด้านการสื่อสาร) · ผังข่ายสื่อสาร PPDR",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายการส่งไม้ต่อห่วงโซ่เตือนภัยให้ครบถึงประชาชนภายใน 15 นาที ได้ อาทิ",
+           pts:["กระจายหลายช่องพร้อมกัน (วิทยุ/บังคับ Re-broadcast · CBS เท่าที่ยังมีสัญญาณ · หอเตือนภัย · เสียงตามสาย)","เปิดข่ายสื่อสารสำรอง ≥ 2 เส้น: ข่ายราชการ · AR · CB · ข่ายหนุน ทภ.2 (ค่ายสุรนารี)","COW/โรมมิ่งของผู้ให้บริการมือถือ กู้พื้นที่อับสัญญาณ"],
+           lead:["กสทช.ภาค","สวท.นครราชสีมา","ผู้ให้บริการมือถือ (telco)"],
+           support:["วิทยุสมัครเล่น (AR)","ข่ายประชาชน (CB)","ทภ.2","อปท."]},
+          {q:"การยกระดับเป็น <b>บังคับเชื่อมสัญญาณ (Re-broadcast)</b> ทุกสถานี เป็นอำนาจของใคร จะสั่งเมื่อใด และ สวท. จะเชื่อมทุกสถานีเป็นสัญญาณเดียวได้อย่างไร",
+           ref:"SOP One Message · ประกาศ กสทช. การบังคับเชื่อมสัญญาณในภาวะภัยพิบัติ",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายสายอำนาจและกลไกได้ อาทิ",
+           pts:["กสทช. เป็นผู้สั่งบังคับเชื่อมสัญญาณ (ปภ. เจ้าของสาร · สวท. ต้นทางสัญญาณที่ทุกสถานีลิงก์เข้า)","สั่งเมื่อยกระดับเป็นวิกฤต/อพยพ","คุมให้ออกสารเวอร์ชันเดียวพร้อมกันทั้งวิทยุและ CBS ไม่เหลื่อมเวอร์ชัน"],
+           lead:["กสทช.ภาค","สวท.นครราชสีมา","ปภ.จังหวัด"],
+           support:["วิทยุท้องถิ่น","ผู้ให้บริการมือถือ (telco)"]},
+          {q:"รอบจุดกู้ภัย/ค้นหาผู้ติดค้าง ต้องการความเงียบคลื่นให้ทีมได้ยินเสียงผู้ประสบภัย จะ <b>คุมคลื่นเฉพาะจุด</b> โดยไม่กระทบการเตือนพื้นที่อื่นอย่างไร",
+           ref:"ประกาศ กสทช. PPDR (การใช้คลื่นแบบ shared-use + Dynamic priority)",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายได้ อาทิ",
+           pts:["ประกาศเขตคุมคลื่นชั่วคราวเฉพาะจุด/เฉพาะช่วง ให้ทีมกู้ภัยมีคลื่นสะอาด","ไม่กระทบข่ายบัญชาการและการเตือนภัยพื้นที่อื่น","ศูนย์สายลม (กสทช.) เฝ้าระวัง/ตรวจจับการรบกวน-แอบอ้างคลื่น (ย้ำ: ไม่ใช่ Radio Quiet Zone เขตดาราศาสตร์เชียงใหม่)"],
+           lead:["กสทช.ภาค","ศูนย์สายลม (กสทช.)"],
+           support:["มูลนิธิ","ศูนย์นเรนทร 1669","ตำรวจ"]},
+          {q:"จะคง <b>ลิงก์สื่อสารการแพทย์ของ รพ.มหาราชนครราชสีมา</b> และศูนย์พักพิงไว้ได้อย่างไรเมื่อไฟ/สายล่ม",
+           ref:"PPDR broadband / Dynamic priority access · แผนสื่อสารการแพทย์ฉุกเฉิน",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายการคงลิงก์สำคัญได้ อาทิ",
+           pts:["จัดลำดับความสำคัญลิงก์ รพ. (priority) บนโครงข่าย","ไฟสำรองและการกู้คืนของผู้ให้บริการมือถือ/กฟภ.","การร่วมดูแลไม่ให้ลิงก์การแพทย์ขาด"],
+           lead:["สาธารณสุข/รพ.มหาราช","ผู้ให้บริการมือถือ (telco)","กฟภ."],
+           support:["ปภ.จังหวัด"]}
+        ],
+        agencies:["ปภ./NDWC","สวท.นครราชสีมา","ผู้ให้บริการมือถือ","ทภ.2","วิทยุสมัครเล่น (AR)","ข่ายประชาชน (CB)","มูลนิธิ","ศูนย์นเรนทร 1669","สาธารณสุข/รพ.มหาราช","กฟภ.","หน่วยกำกับคลื่น (กสทช.)","ศูนย์สายลม (กสทช.)"]
+      },
+      {
+        n:4, phase:"red", phaseLabel:"🔴 ยืดเยื้อ", title:"จัดตั้งศูนย์พักพิง 4 อำเภอ และเร่งระบายน้ำ",
+        time:"2 ส.ค. 2568 · 09:00 น.", unit:"กอปภ.จ.นครราชสีมา", refno:"สถานการณ์ที่ 4",
+        narr:"น้ำท่วมสูงในเขต อ.เมืองนครราชสีมา เฉลิมพระเกียรติ โนนสูง และพิมาย — จัดตั้ง <b>ศูนย์พักพิงและโรงครัวสนาม อำเภอละ 1 แห่ง</b> (ราว 300 คน/แห่ง รวมสัตว์เลี้ยง/ปศุสัตว์ที่อพยพมาด้วย) พร้อมเร่งบริหารจัดการน้ำและระบายน้ำในพื้นที่",
+        impact:[{k:"ศูนย์พักพิง",v:"4 แห่ง"},{k:"ผู้พักพิง (ประมาณ)",v:"~1,200"},{k:"บ้านเสียหายทั้งหลัง",v:"15"},{k:"บ้านเสียหายบางส่วน",v:"30"},{k:"พื้นที่เกษตร",v:"~50,000 ไร่"},{k:"เสาไฟฟ้าล้ม (พิมาย)",v:"50 ต้น"}],
+        impactNote:"",
+        questions:[
+          {q:"ศบก. มีแนวทาง <b>จัดตั้งและบริหารศูนย์พักพิงระยะยาว</b> (รวมที่พักสัตว์เลี้ยง/ปศุสัตว์) อย่างไร",
+           ref:"คู่มือบัญชาการเหตุการณ์ฯ กรณีอุทกภัย (การจัดการศูนย์พักพิง) · แผนเผชิญเหตุอุทกภัยจังหวัด",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายการบริหารศูนย์พักพิงทั้งระบบได้ อาทิ",
+           pts:["การวางผังศูนย์ · ระบบสาธารณูปโภค · การรับผู้พักพิง · การดูแลความปลอดภัย","อาหาร/น้ำ/การแพทย์/สุขาภิบาล และที่พักสัตว์เลี้ยง-ปศุสัตว์","การบริหารข้อมูลภายในศูนย์ และการดูแล-บำรุงรักษา-ปิดศูนย์"],
+           lead:["อปท./ฝ่ายปกครอง","พมจ."],
+           support:["ปภ.จังหวัด","ทภ.2","สาธารณสุข/รพ.มหาราช"]},
+          {q:"จะ <b>คงการสื่อสารภายในศูนย์พักพิง</b> และแจ้งข้อมูลศูนย์ (ที่ตั้ง/เส้นทาง/ของบริจาค) ถึงประชาชนได้อย่างไร",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (ด้านการสื่อสาร/ประชาสัมพันธ์)",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายได้ อาทิ",
+           pts:["อัปเดตข้อมูลศูนย์ผ่านช่องที่เปิดอยู่แล้ว (วิทยุ/CBS เจาะพื้นที่) โดยไม่รบกวนเกินจำเป็น","มีช่องสื่อสารใช้งานในศูนย์พักพิงทุกแห่ง","เชื่อมข้อมูลศูนย์กับ JIC เพื่อให้สารตรงกัน"],
+           lead:["ประชาสัมพันธ์จังหวัด","สวท.นครราชสีมา","ผู้ให้บริการมือถือ (telco)"],
+           support:["อปท./ฝ่ายปกครอง"]},
+          {q:"ประสาน <b>เร่งระบายน้ำ</b> และดูแล <b>ความปลอดภัยระบบไฟฟ้า</b> ในพื้นที่น้ำท่วมอย่างไร",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (การบริหารจัดการน้ำ)",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายได้ อาทิ",
+           pts:["หน่วยจัดการน้ำเดินเครื่องสูบ/เปิดทางน้ำ","กฟภ. ดูแลความปลอดภัยระบบไฟในพื้นที่น้ำท่วม","การประสานพื้นที่และลำดับการระบาย"],
+           lead:["ชลประทาน/โครงการลำตะคอง","กฟภ."],
+           support:["อำเภอ","อปท./ฝ่ายปกครอง"]}
+        ],
+        agencies:["อปท./ฝ่ายปกครอง","ปภ.","ทภ.2","สาธารณสุข/รพ.","ผู้ให้บริการมือถือ","สวท.","กฟภ.","หน่วยจัดการน้ำ"]
+      },
+      {
+        n:5, phase:"green", phaseLabel:"🟢 ยกเลิก", title:"สถานการณ์คลี่คลาย เข้าสู่การฟื้นฟู",
+        time:"4 ส.ค. 2568 · 08:00 น.", unit:"กอปภ.จ.นครราชสีมา", refno:"สถานการณ์ที่ 5",
+        narr:"ระดับน้ำลำตะคองช่วงตัวเมืองลดต่ำกว่าตลิ่งต่อเนื่อง น้ำลดพ้นชุมชนมิตรภาพ ซ.4–6 สถานการณ์เริ่มคลี่คลายเข้าสู่ภาวะปกติ ประชาชนทยอยกลับเข้าพื้นที่อาศัย เข้าสู่ขั้นตอนฟื้นฟู",
+        impact:[{k:"ระดับน้ำในเมือง",v:"ต่ำกว่าตลิ่ง"},{k:"สถานะ",v:"ประชาชนทยอยกลับ"},{k:"ระยะ",v:"ฟื้นฟู"}],
+        impactNote:"",
+        broadcast:{level:"🟢 ประกาศยุติ — สวท. อ่านสั้น ๆ แล้วคืนผังรายการปกติ",
+          radio:"“ข้อความต่อไปนี้คือการฝึกซ้อม ไม่ใช่สถานการณ์จริง — ประกาศ ณ วันที่ 4 สิงหาคม 2568 เวลา 08.00 น. กอ.ปภ.จ.นครราชสีมา ขอแจ้งว่าระดับน้ำในลำตะคองได้ลดลงต่ำกว่าตลิ่งและสถานการณ์เข้าสู่ภาวะปกติแล้ว ขอยุติการแจ้งเตือนและการเชื่อมสัญญาณฉุกเฉิน สถานีวิทยุทุกแห่งกลับสู่ผังรายการปกติ ขอขอบคุณพี่น้องประชาชนที่ให้ความร่วมมือด้วยความสงบ ติดตามข้อมูลการฟื้นฟูได้ทางช่องทางของทางราชการ สอบถามเพิ่มเติม สายด่วน ปภ. 1784”",
+          meta:{stations:"สวท.นครราชสีมา อ่านยุติ แล้วทุกสถานีคืนผังรายการปกติ", repeat:"อ่าน 3 ครั้ง แล้วยุติการเชื่อมสัญญาณ", contact:"สายด่วน ปภ. 1784"}},
+        questions:[
+          {q:"เกณฑ์และผู้มีอำนาจ <b>ประกาศยุติ</b> ภาวะฉุกเฉินด้านการเตือนภัย คืออะไร และจะสื่อสารการยุติถึงประชาชนอย่างไร",
+           ref:"คู่มือบัญชาการเหตุการณ์ฯ กรณีอุทกภัย (การยุติ/ฟื้นฟู) · แผนเผชิญเหตุอุทกภัยจังหวัด",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายได้ อาทิ",
+           pts:["เกณฑ์ปิดที่ชัดเจน (เช่น ระดับน้ำต่ำกว่าตลิ่งต่อเนื่อง ≥ 24 ชม.)","ผู้มีอำนาจประกาศยุติ (ปภ./คณะกรรมการประเมินสถานการณ์จังหวัด)","สื่อสารการยุติและการเข้าสู่ฟื้นฟูถึงประชาชนทุกช่อง"],
+           lead:["ผู้ว่าฯ/ผอ.จังหวัด","ประชาสัมพันธ์จังหวัด"],
+           support:["ปภ.จังหวัด","สวท.นครราชสีมา"]},
+          {q:"ขั้นตอน <b>คืนทรัพยากร</b> — ยกเลิกการแจ้งเตือนพิเศษ คืนคลื่น/ยกเลิกเขตคุมคลื่นชั่วคราว และให้สถานีกลับผังปกติ ทำอย่างไร",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (การคืนทรัพยากร) · ผังข่ายสื่อสาร PPDR",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายการลดระดับอย่างเป็นระเบียบได้ อาทิ",
+           pts:["ยกเลิกบังคับเชื่อมสัญญาณ และให้สถานีคืนผังรายการปกติ","คืนความถี่ฉุกเฉิน/ยกเลิกเขตคุมคลื่นชั่วคราว","ศูนย์สายลม (กสทช.) ยืนยันคลื่นว่างและไม่มีการแอบอ้างค้างก่อนปิด"],
+           lead:["ปภ.จังหวัด","กสทช.ภาค","ศูนย์สายลม (กสทช.)"],
+           support:["สวท.นครราชสีมา","วิทยุท้องถิ่น"]}
+        ],
+        agencies:["ปภ.","สวท.","วิทยุท้องถิ่น","หน่วยกำกับคลื่น (กสทช.)","ศูนย์สายลม (กสทช.)","หน่วยฟื้นฟู/อปท."]
+      },
+      {
+        n:6, phase:"green", phaseLabel:"🟢 ปิดเหตุ", title:"ภาพรวมเข้าสู่ภาวะปกติ — ถอดบทเรียน (AAR)",
+        time:"6 ส.ค. 2568 · 10:00 น.", unit:"กอปภ.จ.นครราชสีมา", refno:"สถานการณ์ที่ 6",
+        narr:"จากการตรวจสอบสถานการณ์อุทกภัยในทุกพื้นที่แล้ว พบว่าสถานการณ์ได้คลี่คลายและในภาพรวมประชาชนสามารถกลับมาใช้ชีวิตได้ตามปกติ — ปิดสถานการณ์ฝึก เข้าสู่การประเมินผล (After-Action Review)",
+        impact:[{k:"สถานะ",v:"ปกติ"},{k:"ขั้นตอน",v:"ถอดบทเรียน (AAR)"}],
+        impactNote:"",
+        questions:[
+          {q:"หน่วยใดใน ศบก. เป็นผู้ <b>สรุปรายงานผลการปฏิบัติ</b> แก่ผู้บริหาร และต้องมีรายละเอียดสำคัญอะไรบ้าง",
+           ref:"แผนเผชิญเหตุอุทกภัยจังหวัด (การประเมินผล/AAR)",
+           g:"ผู้ร่วมปฏิบัติสามารถอธิบายได้ อาทิ",
+           pts:["หน่วยเลขาฯ ศบก. (ปภ.) รวบรวมและสรุปรายงาน","สาระสำคัญ: ไทม์ไลน์ · ผลกระทบ · การตัดสินใจ · บทเรียน","การยุติการปฏิบัติงานของศูนย์ JIC"],
+           lead:["ปภ.จังหวัด (เลขาฯ ศบก.)"],
+           support:["ทุกหน่วยที่ร่วมปฏิบัติ"]},
+          {q:"การ <b>ประสานข้ามหน่วย</b> ในการแจ้งเตือนและตอบสนอง (ตัดสินใจเตือน ↔ ส่งสารถึงประชาชน) ลื่นไหลหรือมีช่องว่างตรงไหน",
+           ref:"AAR — แผนเผชิญเหตุอุทกภัยจังหวัด",
+           g:"ผู้ร่วมปฏิบัติร่วมทบทวนและบันทึกช่องว่างเพื่อปรับแผน อาทิ",
+           pts:["รอยต่อ ปภ.(เจ้าของสาร) ↔ กสทช.(สั่งเชื่อมสัญญาณ) ↔ สวท.(ต้นทาง)","ความเร็วการส่งสารชุดเดียวสองท่อ (วิทยุ + CBS)","ข้อเสนอปรับ SOP/ผังข่ายสื่อสาร"],
+           lead:["ทุกหน่วยที่ร่วมปฏิบัติ"],
+           support:[]},
+          {q:"คำเตือนถึงประชาชน <b>ทันเวลาทุกช่อง</b> หรือไม่ และช่องสำรองเพียงพอหรือไม่เมื่อโครงข่ายหลักล่ม รวมถึงบทเรียนด้านศูนย์พักพิง/ระบายน้ำ/ฟื้นฟู",
+           ref:"AAR — แผนเผชิญเหตุอุทกภัยจังหวัด (ด้านการสื่อสารและปฏิบัติการ)",
+           g:"ผู้ร่วมปฏิบัติประเมินความครบ/ทันเวลาของการเตือนภัยได้ อาทิ",
+           pts:["เวลาที่สารถึงประชาชนจริงเทียบเป้า 15 นาที","ความพร้อม/ความครอบคลุมของช่องสำรอง (AR/CB/ทภ.2/COW)","บทเรียนการบริหารศูนย์พักพิง การระบายน้ำ และการฟื้นฟู"],
+           lead:["กสทช.ภาค","สวท.นครราชสีมา","ผู้ให้บริการมือถือ (telco)","ปภ.จังหวัด"],
+           support:["ทุกหน่วยที่ร่วมปฏิบัติ"]}
+        ],
+        agencies:["ทุกหน่วยที่ร่วมปฏิบัติ"]
+      }
+    ]
+  }
+};
+
+/* ============================================================ */
+const LS="ttx_sitrep_brief_v1";
+let store=load();
+let curScn=store.lastScn && SCENARIOS[store.lastScn] ? store.lastScn : Object.keys(SCENARIOS)[0];
+let curIdx=0;
+function load(){ try{return JSON.parse(localStorage.getItem(LS))||{lastScn:null};}catch(e){return {lastScn:null};} }
+function save(){ store.lastScn=curScn; try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){} }
+
+const $=s=>document.querySelector(s);
+function esc(s){return (s==null?"":String(s)).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+function items(){ return SCENARIOS[curScn].items; }
+function cur(){ return items()[curIdx]; }
+
+function buildSel(){
+  const sel=$("#scenarioSel"); sel.innerHTML="";
+  for(const id in SCENARIOS){ const o=document.createElement("option"); o.value=id; o.textContent=SCENARIOS[id].name; sel.appendChild(o); }
+  sel.value=curScn;
+  sel.onchange=()=>{ curScn=sel.value; curIdx=0; save(); buildObjectives(); buildMatrix(); render(); };
+}
+
+function buildObjectives(){
+  const ol=$("#objList"); ol.innerHTML="";
+  (SCENARIOS[curScn].objectives||[]).forEach(o=>{ const li=document.createElement("li"); li.textContent=o; ol.appendChild(li); });
+}
+
+/* canonicalize agency labels so synonyms collapse into one matrix row */
+function canon(a){
+  a=a.replace(/\s+/g," ").trim();
+  if(/^สวท\./.test(a)) return "สวท.นครราชสีมา";
+  if(/^ปภ\.\/NDWC/.test(a)) return "ปภ./NDWC";
+  if(/^ปภ\.$/.test(a)) return "ปภ./NDWC";
+  if(/^อปท\.|ฝ่ายปกครอง/.test(a)) return "อปท./ฝ่ายปกครอง";
+  if(/สาธารณสุข/.test(a)) return "สาธารณสุข/รพ.มหาราช";
+  if(/^ผู้ให้บริการมือถือ/.test(a)) return "ผู้ให้บริการมือถือ (telco)";
+  if(/หน่วยฟื้นฟู/.test(a)) return "อปท./ฝ่ายปกครอง";
+  return a;
+}
+function buildMatrix(){
+  const its=SCENARIOS[curScn].items;
+  const rows=[]; const idx={};
+  its.forEach((p)=>{
+    const everyone = (p.agencies||[]).some(a=>/ทุกหน่วย/.test(a));
+    if(everyone){ p._all=true; return; }
+    (p.agencies||[]).forEach(a=>{ const c=canon(a); if(!(c in idx)){ idx[c]=rows.length; rows.push({name:c,hit:{}}); } rows[idx[c]].hit[p.n]=1; });
+  });
+  // AAR / "ทุกหน่วย" situations: mark every row hit
+  its.forEach(p=>{ if(p._all){ rows.forEach(r=>r.hit[p.n]=1); } delete p._all; });
+  rows.sort((a,b)=>a.name.localeCompare(b.name,"th"));
+  let html=`<table class="mtx"><thead><tr><th>หน่วยงาน</th>${its.map(p=>`<th title="${esc(p.title)}">${p.n}</th>`).join("")}</tr></thead><tbody>`;
+  rows.forEach(r=>{ html+=`<tr><td>${esc(r.name)}</td>${its.map(p=>r.hit[p.n]?`<td class="y">✓</td>`:`<td></td>`).join("")}</tr>`; });
+  html+=`</tbody></table>`;
+  $("#mtxWrap").innerHTML=html;
+}
+
+function renderStepper(){
+  const st=$("#stepper"); st.innerHTML="";
+  items().forEach((p,i)=>{
+    const d=document.createElement("div");
+    d.className="step "+p.phase+(i===curIdx?" active":"");
+    d.innerHTML=`<span>${p.n}</span><span class="pf"></span>`;
+    d.title=`สถานการณ์ ${p.n} — ${p.title}`;
+    d.onclick=()=>{ curIdx=i; render(); };
+    st.appendChild(d);
+  });
+}
+
+function render(){
+  const p=cur();
+  $("#scenarioSel").value=curScn;
+  $("#sevStrip").className="sevstrip "+p.phase;
+  $("#sevLabel").textContent=`${p.phaseLabel} · อุทกภัยนครราชสีมา`;
+  $("#progClock").textContent=`สถานการณ์ ${p.n} / ${items().length}`;
+  renderStepper();
+
+  const impactCells = (p.impact&&p.impact.length)
+    ? `<div class="igrid">`+p.impact.map(c=>`<div class="icell"><div class="v">${esc(c.v)}</div><div class="k">${esc(c.k)}</div></div>`).join("")+`</div>`
+    : "";
+  const impactBlock = (impactCells||p.impactNote)
+    ? `<div class="impact ${p.phase}"><h4>ข้อมูลผลกระทบ</h4>${impactCells}${p.impactNote?`<p class="note">${esc(p.impactNote)}</p>`:""}</div>`
+    : "";
+
+  const bm = p.broadcast && p.broadcast.meta;
+  const bcBlock = p.broadcast
+    ? `<div class="broadcast"><div class="bh">📻 ข้อความที่สถานีวิทยุออกอากาศจริง<span class="lvl">${esc(p.broadcast.level)}</span></div><div class="bb">${esc(p.broadcast.radio)}</div>${bm?`<div class="bmeta">📡 <b>ออกอากาศ:</b> ${esc(bm.stations)} · 🔁 <b>ทวนซ้ำ:</b> ${esc(bm.repeat)} · ✍️ <b>ผู้ออกสาร (One Message):</b> กอ.ปภ.จ.นครราชสีมา · ☎️ <b>ติดต่อ:</b> ${esc(bm.contact)}</div>`:""}</div>`
+    : "";
+
+  const qhtml = p.questions.map((it,i)=>{
+    const refLine = it.ref?`<div class="qref">📘 อ้างอิง: ${esc(it.ref)}</div>`:"";
+    const ptsHtml = (it.pts&&it.pts.length)?`<ul class="qpts">`+it.pts.map(x=>`<li>${x}</li>`).join("")+`</ul>`:"";
+    const leadHtml = (it.lead&&it.lead.length)?`<span class="ul"><b>หน่วยหลัก:</b> `+it.lead.map(a=>`<span class="chip pri">${esc(a)}</span>`).join("")+`</span>`:"";
+    const supHtml = (it.support&&it.support.length)?`<span class="ul"><b>หน่วยสนับสนุน:</b> `+it.support.map(a=>`<span class="chip">${esc(a)}</span>`).join("")+`</span>`:"";
+    const unitsHtml = (leadHtml||supHtml)?`<div class="qunits">${leadHtml}${supHtml}</div>`:"";
+    return `
+    <div class="qitem">
+      <div class="qhead"><span class="qno">${p.n}.${i+1}</span><span>${it.q}</span></div>
+      ${refLine}
+      <div class="guide"><span class="lbl">ทดสอบ / ความคาดหวัง</span>${it.g}${ptsHtml}</div>
+      ${unitsHtml}
+    </div>`;
+  }).join("");
+
+  $("#main").innerHTML=`
+    <article class="sitrep">
+      <div class="rephead">
+        <span class="doc">รายงานสถานการณ์ฝึก (SITREP) · เอกสารฝึกซ้อม — ไม่ใช่สถานการณ์จริง</span>
+        <span class="title">${esc(p.refno)} — ${esc(p.title)}</span>
+        <span class="sev ${p.phase}">${esc(p.phaseLabel)}</span>
+      </div>
+      <div class="repmeta">
+        <span><b>วัน–เวลา:</b> ${esc(p.time)}</span>
+        <span><b>หน่วยรายงาน:</b> ${esc(p.unit)}</span>
+        <span><b>พื้นที่:</b> จังหวัดนครราชสีมา</span>
+      </div>
+      <div class="narr"><span class="lead">สรุปสถานการณ์</span>${p.narr}</div>
+      ${impactBlock}
+    </article>
+
+    ${bcBlock}
+
+    <section class="disc">
+      <h2>🗣 คำถามการฝึก (อภิปรายร่วมกันในที่ประชุม)</h2>
+      ${qhtml}
+      <div class="agencies"><h4>หน่วยที่เกี่ยวข้อง</h4>
+        <div class="chips">${p.agencies.map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div></div>
+    </section>`;
+
+  $("#btnPrev").disabled=curIdx===0;
+  $("#btnNext").textContent = curIdx===items().length-1 ? "จบบรีฟ ✓" : "สถานการณ์ถัดไป ▶";
+  document.title=`บรีฟสถานการณ์ ${p.n}/${items().length} · ${SCENARIOS[curScn].name}`;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+$("#btnPrev").onclick=()=>{ if(curIdx>0){curIdx--;render();} };
+$("#btnNext").onclick=()=>{ if(curIdx<items().length-1){curIdx++;render();} else alert("จบบรีฟทุกสถานการณ์แล้ว"); };
+$("#btnPrint").onclick=()=>window.print();
+$("#btnExport").onclick=()=>{
+  const scn=SCENARIOS[curScn];
+  let md=`# ${scn.name}\n\n> ${scn.place}\n> เอกสารฝึกซ้อม — ไม่ใช่สถานการณ์จริง\n\n`;
+  if(scn.objectives&&scn.objectives.length){ md+=`## 🎯 วัตถุประสงค์การฝึก\n`+scn.objectives.map((o,i)=>`${i+1}. ${o}`).join("\n")+`\n\n`; }
+  scn.items.forEach(p=>{
+    md+=`## ${p.refno} — ${p.title}  (${p.phaseLabel})\n\n`;
+    md+=`**วัน–เวลา:** ${p.time} · **หน่วยรายงาน:** ${p.unit}\n\n`;
+    md+=`**สรุปสถานการณ์:** ${p.narr.replace(/<[^>]+>/g,"")}\n\n`;
+    if(p.impact&&p.impact.length){ md+=`**ผลกระทบ:** `+p.impact.map(c=>`${c.k} ${c.v}`).join(" · ")+`\n\n`; }
+    if(p.broadcast){ md+=`**📻 ข้อความออกอากาศจริง** (${p.broadcast.level}): ${p.broadcast.radio}\n`; if(p.broadcast.meta){ md+=`   - ออกอากาศ: ${p.broadcast.meta.stations} · ทวนซ้ำ: ${p.broadcast.meta.repeat} · ผู้ออกสาร: กอ.ปภ.จ.นครราชสีมา · ติดต่อ: ${p.broadcast.meta.contact}\n`; } md+=`\n`; }
+    md+=`**คำถามการฝึก + ทดสอบ/ความคาดหวัง (รูปแบบ ปภ.)**\n`;
+    p.questions.forEach((it,i)=>{
+      md+=`${p.n}.${i+1} ${it.q.replace(/<[^>]+>/g,"")}\n`;
+      if(it.ref) md+=`   📘 อ้างอิง: ${it.ref}\n`;
+      md+=`   → ${it.g.replace(/<[^>]+>/g,"")}\n`;
+      if(it.pts&&it.pts.length) it.pts.forEach(x=>{ md+=`      - ${x.replace(/<[^>]+>/g,"")}\n`; });
+      if(it.lead&&it.lead.length) md+=`   👥 หน่วยหลัก: ${it.lead.join(", ")}\n`;
+      if(it.support&&it.support.length) md+=`   👥 หน่วยสนับสนุน: ${it.support.join(", ")}\n`;
+    });
+    md+=`\n_หน่วยที่เกี่ยวข้อง:_ ${p.agencies.join(", ")}\n\n---\n\n`;
+  });
+  const blob=new Blob([md],{type:"text/markdown;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`บรีฟสถานการณ์-${curScn}.md`; a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+buildSel();
+buildObjectives();
+buildMatrix();
+render();
+</script>
+</body>
+</html>

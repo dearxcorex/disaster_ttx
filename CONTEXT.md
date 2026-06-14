@@ -113,6 +113,18 @@ set in นครราชสีมา (Korat).
   distractors (never reveal which is "right" before the AAR). In the **canned drill** the options and
   the hidden "best" (`bestIndex`) are **pre-authored per round** in the scenario file
   (`scenarios/korat-flood-ttx.md`), each carrying hidden quality + meter deltas + AAR feedback.
+- **ผู้เล่น (Player) vs ผู้ร่วมปฏิบัติ — load-bearing, context-split** (resolves
+  [#3](https://github.com/dearxcorex/disaster_ttx/issues/3)). The two are **not** synonyms; pick by
+  context:
+  - **ผู้เล่น (Player)** — the *role-play* sense: people steering the **`event-rpg/` web game**, and
+    the **generic TTX role model** in `concepts/tabletop-exercise-ttx.md` (Controller / **Players** /
+    Evaluator). Stays in English-aligned game/academic contexts.
+  - **ผู้ร่วมปฏิบัติ** — the **~135 real people** seated at the radio-net tables in the **live
+    exercise** (`scenarios/…-runofshow.md`). Use this for the real-world drill.
+  - **Rule:** do **not** call live provincial officials "ผู้เล่น" in run-of-show / situation docs;
+    do **not** call event-rpg actors "ผู้ร่วมปฏิบัติ". **ผู้ฝึกซ้อม** (ปภ.'s generic term) is
+    **avoided** here in favour of this sharper split. (The run-of-show already states this reservation
+    inline.)
 
 ## ฐานอำนาจตามกฎหมาย (PPDR) & นิยามคลื่นความถี่
 
@@ -170,3 +182,30 @@ scenario file instead of generated live. (See ADR 0004, which supersedes the eme
 - **AAR assembly** — building the debrief **deterministically** from the path the Director walked
   (the chosen options' pre-written feedback + each round's hidden `bestIndex`), with no end-of-game
   model call. The reveal of the hidden sheet.
+
+## รูปแบบการส่งมอบการฝึก (TTX delivery modes)
+
+The same scenario material can be delivered to a learner two ways. They are distinct modes — keep
+them (and their actor-word) separate.
+
+- **Facilitated role-play** — the **`event-rpg/`** mode: an AI facilitator (**AGENT-9**) drives the
+  scenario **one round at a time**, the actor makes a single command decision per round, and the
+  system returns graded feedback. The actor here is the **ผู้เล่น (Player)** (see [[ผู้เล่น vs
+  ผู้ร่วมปฏิบัติ — the load-bearing split in Key terms]]). Live, interactive, AI-in-the-loop.
+- **Read-and-plan (self-study)** — the **อ่านสถานการณ์แล้ววางแผนเอง** mode: the learner reads a
+  realistic situation **brief** (EOC style) **one โจทย์ at a time**, drafts their own response plan,
+  then reveals the pre-authored **เฉลย/ความคาดหวัง** to self-check. **No AI, no role-play** — driven
+  entirely by a โจทย์+เฉลย document (e.g. `scenarios/korat-flood-cbs-broadcast-workflow.md`). The
+  actor here is the **ผู้เข้ารับการฝึก** (ปภ.'s term in the source MSELs) — *not* "ผู้เล่น" (that is
+  the game) and *not* "ผู้ร่วมปฏิบัติ" (those are the ~135 people in the live run-of-show).
+- **Group SITREP briefing (projected)** — the **บรีฟสถานการณ์ร่วม** mode: a realistic official
+  **รายงานสถานการณ์ (SITREP)** — report header + narrative + impact-data — **projected to the whole TTX
+  room**. The facilitator walks สถานการณ์ 1→N and the **ผู้ร่วมปฏิบัติ** discuss the **broad,
+  multi-agency** คำถามการฝึก together, with the **แนวทาง/ความคาดหวัง shown openly** (it *guides* the
+  discussion — it is **not** a hidden-answer quiz). Actor = **ผู้ร่วมปฏิบัติ** (the live room). Sourced
+  from the ปภ.-format MSEL (`scenarios/korat-flood-wipha-ttx-msel.md`); drives `scenario-brief/`.
+  Distinct from read-and-plan (individual, hidden-then-reveal, comms-narrow) and from the game.
+- **เฉลย/ความคาดหวัง (answer key / แนวทาง)** — the pre-authored expected coverage for a โจทย์, phrased
+  ปภ.-style ("…**สามารถอธิบาย**…"). In facilitated role-play it is the hidden COA rubric; in read-and-plan
+  it is revealed *after* the learner drafts a plan; in the group SITREP briefing it is **shown openly** as
+  แนวทาง for the room's discussion.
