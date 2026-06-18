@@ -14,7 +14,7 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 
 Edit the right-hand column to match whatever vocabulary you actually use.
 
-> These labels don't exist on `dearxcorex/disaster_ttx` yet. Create them once before first use, e.g.:
+> All five labels exist on `dearxcorex/disaster_ttx`. If you ever need to recreate them, e.g.:
 >
 > ```bash
 > gh label create needs-triage    --color BFD4F2 --description "Maintainer needs to evaluate"
