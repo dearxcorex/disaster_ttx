@@ -20,7 +20,10 @@ set in นครราชสีมา (Korat).
 - **AGENT-9** — the AI **facilitator / controller** of the exercise. Neutral. Presents each round's
   pre-authored situation (inject) and voices from the canned scenario, directs the decision question
   to the Director, and runs the round loop — but makes **no in-world command decision** and does
-  **not** grade. **Not** a participant or a coordinator.
+  **not** grade. **Not** a participant or a coordinator. (In the **live** กสทช.-ภาค run-of-show these
+  two functions are **separate humans**: **ผู้ควบคุมการฝึก (Controller)** voices the situation/injects
+  and probes each desk, while **วิทยากรกระบวนการ (Facilitator)** hands out the One Page/One Message and
+  shepherds the process. AGENT-9 collapses both into one AI role.)
 
 - **กสทช. ส่วนภูมิภาค / `nbtc_region`** — an AI **stakeholder seat**: on-site spectrum/licensing
   authority. Allocates emergency channels, prevents interference. **Distinct from the player** —
@@ -66,10 +69,19 @@ set in นครราชสีมา (Korat).
   temporary spectrum + checks compliance. กสทช. is *not* the message owner — same shape as CBS, only the
   channel differs (CBS = mobile, telco is the "pipe"; radio = สวท. origin + กสทช. compels). Drives
   `scenarios/korat-flood-radio-onemessage-sop.md`.
+- **แม่ข่าย / ลูกข่าย (สถานีลูกข่าย · สถานีหลัก)** — the concrete unit of บังคับ Re-broadcast: **สวท.**
+  is the **แม่ข่าย / สถานีต้นทาง**; it notifies its **ลูกข่าย** (the licensed relay stations) to link to
+  the single signal. In a real run the One Message is broadcast in waves — **ครั้งที่ 1** (initial
+  warning) then **ครั้งที่ 2** (escalation/evacuation). The drill's authentic ความคาดหวัง hang on this
+  link: *how does a ลูกข่าย know the message is genuine and from สวท.? via which channel? how many
+  times?* — i.e. **message authentication · contact channel · send cadence**.
 - **One Message (วิทยุกระจายเสียง)** — the single authoritative **7-field broadcast script** ปภ. issues for
   radio: ① date/time ② hazard+level ③ broadcast text (always wrapped "นี่คือการฝึกซ้อม…" in a drill)
   ④ area + stations ⑤ repeat count ⑥ Sender ⑦ coordinator+phone. The radio counterpart of a CBS/EWS
   inject; authored once per escalation step (เฝ้าระวัง → วิกฤต/บังคับ Re-broadcast → ยกเลิก).
+- **One Page** — a **one-page situation brief** (not a broadcast script) handed to each กิจการ at an
+  inject so every desk works from the same facts. Distinct from **One Message** (the 7-field script that
+  goes *on air*): One Page = shared situational summary for the room; One Message = the public broadcast.
 - This split is the real-world "ไร้เจ้าภาพ" (no-owner) gap that stalled Thai CBS for ~3 years; the
   drill deliberately exercises the ปภ.↔กสทช. handoff. The two **drill heads** map onto it:
   ปภ. = warning decision/incident command; ผอ. กสทช. = warning delivery/comms & spectrum.
@@ -174,6 +186,14 @@ scenario file instead of generated live. (See ADR 0004, which supersedes the eme
 - **Inject** — a round's single **official situation** (1–2 Thai sentences), read verbatim from the
   scenario file. Always framed to require a กสทช. decision (the **กสทช. hook**: warning routing /
   spectrum / เขตคุมคลื่นชั่วคราว / critical-link prioritization).
+- **สถานการณ์หลัก / สถานการณ์ย่อย** — the authentic กสทช.-ภาค TTX structures a flood drill as **3
+  สถานการณ์หลัก** (① เริ่มต้นฤดูฝน/เตรียมพร้อม → ② ประกาศแจ้งเตือน/วิกฤต → ③ ฟื้นฟูและเยียวยา), with the
+  crisis exploded into numbered **สถานการณ์ย่อย** (2-1, 2-2, …). Maps onto the hazard-clock phases;
+  shapes `scenario-brief/` (group SITREP briefing).
+- **สถานการณ์แทรก** — a mid-scenario **curveball complication** injected to escalate a สถานการณ์ย่อย
+  (e.g. the warning doesn't reach no-signal/เปราะบาง groups · power cut kills a comms site · ศบก.
+  TRUNK/VHF goes down → fail over to a backup net). A *sub-type* used inside the run; **not** a synonym
+  for the game's **Inject** (which = every round's official situation). Marked ★ in the brief.
 - **Voices** — the 3–5 short in-character agency lines pre-written for a round (a กสทช. seat always
   among them); shown on the dashboard to motivate the COA options. Flavor, not graded.
 - **Hazard clock** — the **ปภ. / NDWC** severity arc (เฝ้าระวัง → ผลกระทบ → ตอบสนอง → ฟื้นฟู → ปิด
